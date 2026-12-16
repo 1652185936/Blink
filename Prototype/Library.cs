@@ -121,16 +121,20 @@ namespace Blink
             AddChoice(menu,IsTrashed(item) && item.Archived ? "恢复到归档" : "恢复到清单",restore);
             if (!string.IsNullOrEmpty(item.Image)) AddChoice(menu,"查看图片",()=>Preview(item.Image));
             AddChoice(menu,"复制文字",()=> {
-                try { Clipboard.SetText(item.Text); } catch (Exception) { Notice("剪贴板正忙，请重试。"); }
+                try { Clipboard.SetText(item.TextWithPaths); } catch (Exception) { Notice("剪贴板正忙，请重试。"); }
             });
             AddDivider(menu);
             if (IsTrashed(item)) AddChoice(menu,"永久删除",()=>Purge(item)).Foreground=WarningInk;
             else AddChoice(menu,"移到回收站",()=>PutAway(item,true,true));
             var body = new StackPanel {Margin=new Thickness(0,5,6,0)};
-            body.Children.Add(new TextBlock {Text=string.IsNullOrWhiteSpace(item.Text)?"图片":item.Text,TextWrapping=TextWrapping.Wrap,
-                FontSize=BodySize, Foreground=Light, LineHeight=BodySize+7});
+            var links=ReferenceParser.Split(item.Text,out var caption);
+            if (IsTrashed(item)) caption=item.Text;
+            if (caption.Length==0 && item.ImageOrigin!=null) caption=System.IO.Path.GetFileName(item.ImageOrigin);
+            var title=caption.Length==0 ? null : new TextBlock {Text=caption,TextWrapping=TextWrapping.Wrap,
+                FontSize=BodySize, Foreground=Light, LineHeight=BodySize+7};
+            body.Children.Add(RecordContent(item,title,links));
             var date = IsTrashed(item) ? item.DeletedUtc.Value.ToLocalTime().ToString("M月d日") + " 删除" : Label(DateOf(item));
-            body.Children.Add(new TextBlock {Text=date+(item.Done?"  ·  已完成":"")+(item.Image!=null?"  ·  附图":""),
+            body.Children.Add(new TextBlock {Text=date+(item.Done?"  ·  已完成":""),
                 Foreground=Quiet,Margin=new Thickness(0,4,0,0),FontSize=12});
             line.Children.Add(body); row.Children.Add(line);
             row.ContextMenu=menu;

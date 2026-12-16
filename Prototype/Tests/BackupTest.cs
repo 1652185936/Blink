@@ -33,12 +33,14 @@ namespace Blink
                 source.AddImage(pixels); // Orphan files must not leak into a backup.
                 var first = new Entry { Text = "去图书馆 📚\r\n借书", Day = "2026-12-17", Time = "09:20", Image = photo, Important = true };
                 first.Steps.Add(new SubTask { Text = "带借书卡", Done = true });
+                first.Files=new[]{@"D:\摄影\展览时间.pdf"};
                 var archived = new Entry { Text = "看展", Archived = true, Done = true };
                 var removed = new Entry { Text = "仅回收站", Image = photo, DeletedUtc = DateTime.UtcNow };
                 book.Items.AddRange(new[] { archived, first, removed });
                 book.Draft = "私人草稿";
                 book.DraftDay = "2026-12-20";
                 book.DraftImage = draft;
+                book.DraftFiles = new[]{@"C:\My Files\读书计划.docx"};
                 source.Save(book);
                 string zip = Path.Combine(root, "full.zip");
                 source.Backup(book, zip);
@@ -55,7 +57,8 @@ namespace Blink
                     string text = File.ReadAllText(export);
                     Check(!text.Contains(removed.Text) && !text.Contains(book.Draft) && text.Contains(first.Steps[0].Text)
                           && text.Contains(first.Time) && text.IndexOf(archived.Text) < text.IndexOf("借书")
-                          && text.Contains(archived.Text) && text.Contains("去图书馆"), "safe ordered export " + ext);
+                          && text.Contains(archived.Text) && text.Contains("去图书馆") && text.Contains("展览时间.pdf")
+                          && !text.Contains("读书计划.docx"), "safe ordered export " + ext);
                 }
                 Check(Fails(() => source.Export(book, Path.Combine(root, "from", "notebook.json"))) &&
                     Fails(() => source.Export(book, zip)) && source.Load().Items.Count == 3, "protect active notebook and file types");
@@ -94,6 +97,8 @@ namespace Blink
                 var restored = target.Restore(current, zip);
                 var loaded = target.Load();
                 var item = loaded.Items[1];
+                Check(item.Files.SequenceEqual(first.Files) && loaded.DraftFiles.SequenceEqual(book.DraftFiles),
+                    "backup restores file references and draft paths without copying their contents");
                 Check(current.Draft == "原草稿" && restored.Draft == book.Draft && loaded.DraftDay == book.DraftDay
                       && loaded.Pinned && loaded.Width == 525 && loaded.Shortcut == current.Shortcut &&
                       File.ReadAllBytes(target.ImagePath(loaded.DraftImage)).SequenceEqual(pixels), "restore draft and preserve local preferences");

@@ -77,7 +77,7 @@ namespace Blink
         void UpdateDraftDay()
         {
             if (editing != null || changing) return;
-            string key = string.IsNullOrWhiteSpace(input.Text) && attachment == null ? null : DayKey(selected);
+            string key = EmptyComposer ? null : DayKey(selected);
             if (Book.DraftDay != key) { Book.DraftDay = key; Changed(); }
         }
 
@@ -85,7 +85,7 @@ namespace Blink
         {
             if (open) { shelf = Shelf.Inbox; Search(false); }
             calendarOpen = open;
-            if (!open && editing == null && string.IsNullOrWhiteSpace(input.Text) && attachment == null)
+            if (!open && editing == null && EmptyComposer)
                 { selected = DateTime.Today; explicitDate = false; }
             AutomationProperties.SetName(Btn("Calendar"), open ? "返回全部待办" : "查看日历");
             DrawCalendarGlyph();
@@ -115,7 +115,7 @@ namespace Blink
                 all = groups[selected];
             }
             else if (q.Length > 0)
-                all = all.Where(x => x.Text.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0 ||
+                all = all.Where(x => x.TextWithPaths.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0 ||
                     x.Steps.Any(step => step.Text.IndexOf(q,StringComparison.OrdinalIgnoreCase)>=0));
 
             // Keep the saved order in every view, including when completion changes.
@@ -161,8 +161,9 @@ namespace Blink
             if (item.Done) circle.Children.Add(new Path {
                 Data = Geometry.Parse("M5,9 L8,12 14,6"), Stroke = Ink("#151619"), StrokeThickness = 1.9
             });
+            double offset=string.IsNullOrEmpty(item.Image) ? 0 : 6;
             var toggle = new Button { Content = circle, Width = 40, Height = 38,
-                HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0,2,0,0) };
+                HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0,2+offset,0,0) };
             AutomationProperties.SetName(toggle, item.Done ? "恢复待办" : "标为完成");
             toggle.Click += (s,e) => {
                 item.Done = !item.Done;
@@ -170,7 +171,8 @@ namespace Blink
                 Changed(); Save(); RefreshList(false); FocusInput();
             };
             row.Children.Add(toggle);
-            string raw = string.IsNullOrWhiteSpace(item.Text) ? "图片" : item.Text;
+            var links = ReferenceParser.Split(item.Text,out var raw);
+            if (raw.Length==0 && item.ImageOrigin!=null) raw=System.IO.Path.GetFileName(item.ImageOrigin);
             var number = Regex.Match(raw, @"^([0-9]{1,4}[.、．)）])\s*(?=[^\d\s])");
             var title = new DockPanel();
             if (item.Important) {
@@ -204,25 +206,18 @@ namespace Blink
                     text.Padding=new Thickness(0,0,slack,0);
                 };
             }
-            title.Children.Add(text);
+            if (raw.Length!=0) title.Children.Add(text);
+            var content = RecordContent(item,title.Children.Count>0 ? title : null,links);
             var body = new DockPanel { Margin = new Thickness(41,0,1,0), LastChildFill = true };
             var more = new Button { MinWidth=24,MinHeight=26,Width=25,Height=27,Opacity=0,
-                VerticalAlignment=VerticalAlignment.Top,Margin=new Thickness(1,7,0,0),
+                VerticalAlignment=VerticalAlignment.Top,Margin=new Thickness(1,7+offset,0,0),
                 Content=new Path {Stroke=Quiet,StrokeThickness=2.5,Data=Geometry.Parse("M1,3 h0.1 M6,3 h0.1 M11,3 h0.1")} };
             AutomationProperties.SetName(more, "更多操作");
             more.Click+=(s,e)=>OpenMenu(Options(item),more,alignRight:true);
             DockPanel.SetDock(more,Dock.Right); body.Children.Add(more);
-            if (!string.IsNullOrEmpty(item.Image))
-            {
-                var clip = new Button { Content = new Path {
-                    Data = Geometry.Parse("M14,10 L8,16 A4.5,4.5 0 0 1 1,10 L9,2 A3.2,3.2 0 0 1 14,7 L7,14 A1.7,1.7 0 0 1 4.5,11.5 L11,5"),
-                    Stroke = Quiet, StrokeThickness=1.4
-                }};
-                AutomationProperties.SetName(clip, "查看图片");
-                clip.Click += (s,e) => Preview(item.Image);
-                DockPanel.SetDock(clip,Dock.Right); body.Children.Add(clip);
-            }
-            var edit = new Border { Padding = new Thickness(1,10,0,10), Background = Brushes.Transparent, Child = title };
+            bool hasReferences=links.Length>0 || item.Files!=null;
+            double inset=item.Image!=null ? 6 : raw.Length==0 && hasReferences ? 7 : 10;
+            var edit = new Border { Padding = new Thickness(1,inset,0,hasReferences?7:inset), Background = Brushes.Transparent, Child = content };
             body.Children.Add(edit); row.Children.Add(body);
             var meta = new StackPanel { Orientation=Orientation.Horizontal, Margin=new Thickness(40,-4,0,6) };
             if (item.Steps.Count>0)
@@ -254,7 +249,6 @@ namespace Blink
                 date.Click+=(s,e)=>{BeginEdit(item); if(editing==item) CalendarMode(true);};
                 meta.Children.Add(date);
             }
-            AddReferences(meta, item);
             if(meta.Children.Count>0) {Grid.SetRow(meta,1); row.Children.Add(meta);}
             if(opened) {
                 var steps=StepList(item);
@@ -286,8 +280,9 @@ namespace Blink
             if(item.Steps.Count==0) add("智能拆分为子任务", () => SplitSteps(item));
             add("添加子任务", () => AddStep(item));
             add("安排日期", () => { BeginEdit(item); if (editing == item) CalendarMode(true); });
+            if (item.Image!=null) add("查看图片",()=>Preview(item.Image));
             add("复制文字", () => {
-                try { Clipboard.SetText(item.Text); } catch (Exception) { Notice("剪贴板正忙，请重试。"); }
+                try { Clipboard.SetText(item.TextWithPaths); } catch (Exception) { Notice("剪贴板正忙，请重试。"); }
             });
             AddDivider(menu);
             add("归档", () => PutAway(item, true, false));

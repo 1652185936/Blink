@@ -10,32 +10,15 @@ namespace Blink
         // Prefer the original PNG (including alpha) over Windows' synthesized bitmaps.
         static readonly string DibV5 = DataFormats.GetDataFormat(17).Name; // CF_DIBV5
         static readonly string[] Formats = {
-            "PNG", "image/png", DataFormats.FileDrop, "JFIF", "image/jpeg", "image/gif", "image/bmp",
+            "PNG", "image/png", "JFIF", "image/jpeg", "image/gif", "image/bmp",
             typeof(BitmapSource).FullName, DibV5, DataFormats.Dib, DataFormats.Bitmap, typeof(System.Drawing.Bitmap).FullName
         };
-
-        static string PicturePath(IDataObject data)
-        {
-            var files = data.GetData(DataFormats.FileDrop, false) as string[];
-            if (files == null || files.Length != 1) return null;
-            string path = files[0];
-            if (string.IsNullOrEmpty(path) || path.Length < 4 || path[1] != ':' ||
-                (path[2] != '\\' && path[2] != '/')) return null;
-            if (!((path[0] >= 'a' && path[0] <= 'z') || (path[0] >= 'A' && path[0] <= 'Z')) ||
-                path.IndexOfAny(Path.GetInvalidPathChars()) >= 0) return null;
-            switch (Path.GetExtension(path).ToLowerInvariant())
-            {
-                case ".png": case ".jpg": case ".jpeg": case ".bmp": case ".gif": case ".tif": case ".tiff":
-                    return new DriveInfo(path.Substring(0,3)).DriveType == DriveType.Network ? null : path;
-                default: return null;
-            }
-        }
 
         internal static bool CanRead(IDataObject data)
         {
             if (data == null) return false;
             foreach (string name in data.GetFormats(false))
-                if (Array.IndexOf(Formats, name) >= 0 && (name != DataFormats.FileDrop || PicturePath(data) != null))
+                if (Array.IndexOf(Formats, name) >= 0)
                     return true;
             return false;
         }
@@ -49,12 +32,6 @@ namespace Blink
                 if (Array.IndexOf(available, name) < 0) continue;
                 try
                 {
-                    if (name == DataFormats.FileDrop)
-                    {
-                        string path = PicturePath(data);
-                        if (path == null) continue;
-                        using (var file = File.OpenRead(path)) return Decode(file);
-                    }
                     var value = data.GetData(name, false);
                     if (value is BitmapSource source) return source;
                     if (value is System.Drawing.Bitmap bitmap)

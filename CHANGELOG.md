@@ -1,8 +1,16 @@
 # 闪记 Blink 更新记录
 
+## 0.2.4 · 2026-12-16
+
+[Windows 安装包](https://github.com/1652185936/Blink/raw/refs/heads/main/Preview/Blink-Setup-0.2.4.msi) · [免安装版](https://github.com/1652185936/Blink/raw/refs/heads/main/Preview/Blink.exe)
+
+- 支持粘贴一个或多个本地文件、文件夹，显示图标和名称。点击文件定位到原文件，点击文件夹直接进入。
+- 图片在清单里显示缩略图。网址收成短地址，点击、复制和编辑时保留完整内容。
+- 文件路径随草稿、记录及备份保存，支持按文件名和路径搜索。普通文件保留在原位置。
+
 ## 0.2.3 · 2026-12-16
 
-[Windows 安装包](https://github.com/1652185936/Blink/raw/refs/heads/main/Preview/Blink-Setup-0.2.3.msi) · [免安装版](https://github.com/1652185936/Blink/raw/refs/heads/main/Preview/Blink.exe)
+[Windows 安装包](https://github.com/1652185936/Blink/raw/refs/tags/v0.2.3/Preview/Blink-Setup-0.2.3.msi) · [免安装版](https://github.com/1652185936/Blink/raw/refs/tags/v0.2.3/Preview/Blink.exe)
 
 - 修复输入框无法粘贴纯图片的问题，支持截图、PNG 和资源管理器复制的单张本地图片。可以单独发送图片，也可以补充说明。
 - 在顶栏增加设置齿轮，保留清单菜单、托盘和快捷键入口。

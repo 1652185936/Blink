@@ -23,7 +23,11 @@ namespace Blink
         private Desktop desktop;
         private readonly Func<Window,Rect> workArea;
         private Entry editing;
-        private string attachment;
+        private string attachment, imageOrigin;
+        // Replace the array on each change so cancelling an edit leaves the record intact.
+        private string[] attachedFiles;
+        private bool HasAttachments => attachment != null || attachedFiles != null;
+        private bool EmptyComposer => !HasAttachments && string.IsNullOrWhiteSpace(input.Text);
         private bool changing, composing, dirty, ready;
         private bool resizing, fitPending;
         private Action messageAction;
@@ -81,7 +85,8 @@ namespace Blink
                 leaveDelay.Stop();
                 StopSlide();
                 FinishStep(true);
-                if (editing != null && (input.Text != editing.Text || attachment != editing.Image || selected != DateOf(editing) || clearTime))
+                if (editing != null && (input.Text != editing.Text || attachment != editing.Image ||
+                    attachedFiles != editing.Files || selected != DateOf(editing) || clearTime))
                 {
                     var choice = DuringInteraction(() => MessageBox.Show(Window, "要保存对这条待办的修改吗？", "退出闪记",
                         MessageBoxButton.YesNoCancel, MessageBoxImage.Question));
@@ -132,7 +137,7 @@ namespace Blink
             input.LostKeyboardFocus += (s,e) => { composing = false; Get<Border>("Composer").BorderBrush = Line; };
             TextCompositionManager.AddPreviewTextInputStartHandler(input, (s,e) => composing = true);
             TextCompositionManager.AddPreviewTextInputHandler(input, (s,e) => composing = false);
-            BindImagePaste(readClipboard ?? Clipboard.GetDataObject);
+            BindAttachmentPaste(readClipboard ?? Clipboard.GetDataObject);
             query.TextChanged += (s,e) => {
                 Show("SearchHint", query.Text.Length == 0); RefreshList(true);
             };
@@ -192,7 +197,7 @@ namespace Blink
             }
             else if (e.Key == Key.Up && mods == ModifierKeys.None && editing == null &&
                      (input.IsKeyboardFocusWithin || e.OriginalSource == input) &&
-                     input.Text.Length == 0 && attachment == null)
+                     input.Text.Length == 0 && !HasAttachments)
             {
                 if (!e.IsRepeat)
                 {
@@ -303,7 +308,8 @@ namespace Blink
             input.Text = item == null ? Book.Draft : item.Text;
             input.CaretIndex = input.Text.Length;
             input.IsUndoEnabled = false; input.IsUndoEnabled = true;
-            SetImage(item == null ? Book.DraftImage : item.Image);
+            SetFiles(item == null ? Book.DraftFiles : item.Files);
+            SetImage(item == null ? Book.DraftImage : item.Image, item == null ? Book.DraftImageOrigin : item.ImageOrigin);
             changing = false;
             ComposerChanged();
             UpdateDraftDay();
@@ -314,26 +320,30 @@ namespace Blink
         {
             if (!changing) RefreshToday();
             Show("Hint", input.Text.Length == 0);
-            bool enabled = !string.IsNullOrWhiteSpace(input.Text) || attachment != null;
+            Get<TextBlock>("Hint").Text = HasAttachments ? "补充说明…" : "添加待办…";
+            bool enabled = !EmptyComposer;
             Btn("Submit").IsEnabled = enabled;
             Get<System.Windows.Shapes.Ellipse>("SendCircle").Fill = enabled ? Highlight : IdleButton;
             if (!changing) CheckSchedule();
-            if (!changing && editing == null && (Book.Draft != input.Text || Book.DraftImage != attachment))
+            if (!changing && editing == null && (Book.Draft != input.Text || Book.DraftImage != attachment ||
+                Book.DraftFiles != attachedFiles))
             {
-                Book.Draft = input.Text; Book.DraftImage = attachment; UpdateDraftDay(); Changed();
+                Book.Draft = input.Text; Book.DraftImage = attachment; Book.DraftImageOrigin = imageOrigin;
+                Book.DraftFiles = attachedFiles; UpdateDraftDay(); Changed();
             }
         }
 
         private void Submit()
         {
             string text = input.Text.Trim();
-            if (text.Length == 0 && attachment == null) { FocusInput(); return; }
+            if (EmptyComposer) { FocusInput(); return; }
             var item = editing ?? new Entry();
             var chosen = ScheduledDay();
             string manual = DayKey(selected);
             string oldTime = clearTime ? null : item.Time;
             string recognized = inferred?.Source;
             item.Text = text; item.Image = attachment; item.Day = DayKey(chosen);
+            item.Files = attachedFiles; item.ImageOrigin = imageOrigin;
             item.Time = inferred?.Time ?? oldTime;
             if (calendarOpen) selected = chosen;
             if (editing == null)
@@ -341,6 +351,7 @@ namespace Blink
                 shelf = Shelf.Inbox;
                 Book.Items.Add(item);
                 Book.Draft = ""; Book.DraftImage = null; Book.DraftDay = null;
+                Book.DraftFiles = null; Book.DraftImageOrigin = null;
             }
             SetEditor(null); Search(false);
             Changed(); Save(); RefreshList(false, item); FocusInput();

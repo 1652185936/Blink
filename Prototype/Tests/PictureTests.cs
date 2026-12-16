@@ -73,6 +73,11 @@ namespace Blink
             var last=p.Book.DraftImage;
             Press(Key.Enter);
             Check(p.Book.Items.Last().Image==last && p.Book.Items.Last().Text=="用这张做头像","send a caption with its picture");
+            System.Diagnostics.ProcessStartInfo launch=null;
+            p.LaunchReference=info=>launch=info;
+            Click(Match<Button>(Rows()[1],"Photo").Single());
+            Check(launch!=null && launch.Arguments=="/select,\""+store.ImagePath(first)+"\"" &&
+                p.Book.Items[1].ImageOrigin==store.ImagePath(first),"photograph file locates the original and keeps the saved copy");
             data=new DataObject(DataFormats.FileDrop,new[]{Path.Combine(folder,"notebook.json")});
             Check(!ClipboardPictures.CanRead(data),"non-image files are not treated as pictures");
             data=new DataObject();

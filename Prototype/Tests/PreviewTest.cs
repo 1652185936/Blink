@@ -500,6 +500,7 @@ namespace Blink
                 CheckLibrary(Path.Combine(folder,"library"));
                 CheckMenus(Path.Combine(folder,"menus"));
                 CheckPicturePaste(Path.Combine(folder,"pictures"));
+                CheckFilePaste(Path.Combine(folder,"file-paste"));
                 CheckSettings(Path.Combine(folder,"settings"));
                 CheckHeight(Path.Combine(folder,"height"));
                 CheckEdge(Path.Combine(folder,"edge"));

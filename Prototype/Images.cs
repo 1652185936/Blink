@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -21,14 +22,29 @@ namespace Blink
             }
             FocusInput();
         }
-        void BindImagePaste(Func<IDataObject> readClipboard)
+        static string[] CopiedPaths(IDataObject data)
+        {
+            if (data == null) return null;
+            if (data.GetDataPresent(DataFormats.FileDrop) && data.GetData(DataFormats.FileDrop) is string[] paths)
+                return paths.Length>0 ? paths : null;
+            // Explorer's Copy as path command supplies a quoted path per text line.
+            if (!data.GetDataPresent(DataFormats.UnicodeText) ||
+                !(data.GetData(DataFormats.UnicodeText) is string text) || !text.StartsWith("\"")) return null;
+            var lines=text.Split(new[]{'\r','\n'},StringSplitOptions.RemoveEmptyEntries);
+            if (!lines.All(s=>s.Length>=5 && s.StartsWith("\"") && s.EndsWith("\""))) return null;
+            var quoted=lines.Select(s=>s.Substring(1,s.Length-2)).ToArray();
+            return quoted.All(ReferenceParser.IsDrivePath) ? quoted : null;
+        }
+
+        void BindAttachmentPaste(Func<IDataObject> readClipboard)
         {
             // TextBox rejects image-only data before it raises DataObject.Pasting.
             // Handle the routed command for both keyboard and context-menu paste.
             CommandManager.AddPreviewCanExecuteHandler(input, (s,e) => {
                 if (e.Command != ApplicationCommands.Paste || input.IsReadOnly) return;
                 try {
-                    if (!ClipboardPictures.CanRead(readClipboard())) return;
+                    var data = readClipboard();
+                    if (data == null || (!data.GetDataPresent(DataFormats.FileDrop) && !ClipboardPictures.CanRead(data))) return;
                     e.CanExecute = true;
                     e.Handled = true;
                 }
@@ -38,6 +54,29 @@ namespace Blink
                 if (e.Command != ApplicationCommands.Paste || input.IsReadOnly) return;
                 try {
                     var data = readClipboard();
+                    var paths = CopiedPaths(data);
+                    if (paths != null)
+                    {
+                        e.Handled = true;
+                        if (!paths.All(ReferenceParser.IsDrivePath))
+                        {
+                            Notice("请复制带盘符的本地文件或文件夹。");
+                            return;
+                        }
+                        // A single photo still gets its own saved copy. Other files are references only.
+                        string origin = paths[0];
+                        if (paths.Length==1 && attachment==null && FileIcons.IsPicture(Path.GetExtension(origin)) &&
+                            new DriveInfo(origin.Substring(0,3)).DriveType!=DriveType.Network && File.Exists(origin))
+                        {
+                            BitmapSource photo = null;
+                            try { photo=ReadBitmap(origin); }
+                            catch (Exception) { /* The path remains usable even if decoding fails. */ }
+                            if (photo != null) { Attach(photo,origin); return; }
+                        }
+                        SetFiles((attachedFiles ?? Array.Empty<string>()).Concat(paths)
+                            .Distinct(StringComparer.OrdinalIgnoreCase).ToArray());
+                        return;
+                    }
                     if (!ClipboardPictures.CanRead(data)) return;
                     var pic = ClipboardPictures.Read(data);
                     if (pic == null && (data.GetDataPresent(DataFormats.UnicodeText) ||
@@ -61,7 +100,7 @@ namespace Blink
             bitmap.EndInit();
             bitmap.Freeze(); return bitmap;
         }
-        void Attach(BitmapSource pic)
+        void Attach(BitmapSource pic,string origin=null)
         {
             if (pic == null) { Notice("没有读取到图片。"); return; }
             if (attachment != null && DuringInteraction(() => MessageBox.Show(Window,"替换当前图片？","添加图片",
@@ -71,14 +110,14 @@ namespace Blink
                 var encoder = new PngBitmapEncoder();
                 encoder.Frames.Add(BitmapFrame.Create(pic));
                 encoder.Save(buffer);
-                SetImage(store.AddImage(buffer.ToArray()));
+                SetImage(store.AddImage(buffer.ToArray()),origin);
             }
         }
-        void SetImage(string name)
+        void SetImage(string name,string origin=null)
         {
             attachment = string.IsNullOrEmpty(name) ? null : name;
+            imageOrigin = origin;
             Show("Attached", attachment != null);
-            Get<TextBlock>("Hint").Text = attachment == null ? "添加待办…" : "补充说明…";
             var img = Get<Image>("Thumbnail");
             img.Source = null;
             if (attachment != null)

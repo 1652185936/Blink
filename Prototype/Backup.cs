@@ -147,6 +147,8 @@ namespace Blink
                 next.Draft = incoming.Draft;
                 next.DraftDay = incoming.DraftDay;
                 next.DraftImage = incoming.DraftImage;
+                next.DraftImageOrigin = incoming.DraftImageOrigin;
+                next.DraftFiles = incoming.DraftFiles;
 
                 Directory.CreateDirectory(BackupDirectory);
                 string stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
@@ -217,7 +219,7 @@ namespace Blink
                             (string.IsNullOrEmpty(item.Day) ? "" : item.Day + " ") +
                             (string.IsNullOrEmpty(item.Time) ? "" : item.Time + " ");
                         string image = string.IsNullOrEmpty(item.Image) ? "" : " 【图片 " + item.Image + "】";
-                        WriteLine(writer, md, "", item.Done, info + item.Text + image);
+                        WriteLine(writer, md, "", item.Done, info + item.TextWithPaths + image);
                         foreach (var step in item.Steps)
                             WriteLine(writer, md, "  ", step.Done, step.Text);
                     }

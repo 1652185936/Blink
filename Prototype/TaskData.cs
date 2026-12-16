@@ -26,6 +26,18 @@ namespace Blink
         [DataMember(EmitDefaultValue = false)] public bool Archived { get; set; }
         [DataMember(EmitDefaultValue = false)] public DateTime? DeletedUtc { get; set; }
         [DataMember] public string Image { get; set; }
+        [DataMember(EmitDefaultValue = false)] public string ImageOrigin { get; set; }
+        [DataMember(EmitDefaultValue = false)] public string[] Files { get; set; }
+        internal string TextWithPaths
+        {
+            get
+            {
+                string result=Text ?? "";
+                if (ImageOrigin!=null) result+=(result.Length==0 ? "" : Environment.NewLine) + ImageOrigin;
+                if (Files!=null) result+=(result.Length==0 ? "" : Environment.NewLine) + string.Join(Environment.NewLine,Files);
+                return result;
+            }
+        }
         [DataMember] public string Day { get; set; }
         [DataMember] public string Time { get; set; }
         [DataMember] public List<SubTask> Steps { get; set; } = new List<SubTask>();
@@ -37,6 +49,8 @@ namespace Blink
         [DataMember(IsRequired = true)] public List<Entry> Items { get; set; } = new List<Entry>();
         [DataMember] public string Draft { get; set; } = "";
         [DataMember] public string DraftImage { get; set; }
+        [DataMember(EmitDefaultValue = false)] public string DraftImageOrigin { get; set; }
+        [DataMember(EmitDefaultValue = false)] public string[] DraftFiles { get; set; }
         [DataMember] public string DraftDay { get; set; }
         [DataMember] public bool Pinned { get; set; }
         [DataMember(EmitDefaultValue = false)] public string Shortcut { get; set; }
@@ -122,6 +136,13 @@ namespace Blink
             return name;
         }
 
+        static void ValidatePaths(string origin, string[] files)
+        {
+            if (origin != null && !ReferenceParser.IsDrivePath(origin) ||
+                files != null && (files.Length == 0 || Array.Exists(files,p=>!ReferenceParser.IsDrivePath(p))))
+                throw new InvalidDataException("文件路径无效。");
+        }
+
         private void Validate(Notebook book)
         {
             if (book == null || book.Items == null || !(book.Width > 0) || !(book.Height > 0)
@@ -130,12 +151,14 @@ namespace Blink
                 || double.IsInfinity(book.Left) || double.IsInfinity(book.Top))
                 throw new InvalidDataException("待办文件结构无效。");
             if (!string.IsNullOrEmpty(book.DraftImage)) ImagePath(book.DraftImage);
+            ValidatePaths(book.DraftImageOrigin,book.DraftFiles);
             var ids = new HashSet<string>(StringComparer.Ordinal);
             foreach (Entry item in book.Items)
             {
                 if (item == null || string.IsNullOrWhiteSpace(item.Id) || !ids.Add(item.Id))
                     throw new InvalidDataException("待办条目无效。");
                 if (!string.IsNullOrEmpty(item.Image)) ImagePath(item.Image);
+                ValidatePaths(item.ImageOrigin,item.Files);
             }
         }
 

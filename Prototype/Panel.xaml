@@ -217,6 +217,10 @@
           <Button x:Name="CancelEdit" DockPanel.Dock="Right" Content="取消" FontSize="13" Foreground="{DynamicResource Icon}"/>
           <TextBlock VerticalAlignment="Center" Text="修改待办" FontSize="13" Foreground="{DynamicResource Icon}"/>
         </DockPanel>
+        <ScrollViewer x:Name="FileTray" MaxHeight="106" Margin="4,1,0,5" Visibility="Collapsed"
+                      VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+          <StackPanel x:Name="FileList"/>
+        </ScrollViewer>
         <StackPanel x:Name="Attached" Orientation="Horizontal" Margin="6,3,0,8" Visibility="Collapsed">
           <Image x:Name="Thumbnail" Height="45" MaxWidth="140" Stretch="Uniform" Cursor="Hand" AutomationProperties.Name="查看图片"/>
           <Button x:Name="RemoveImage" Margin="6,0,0,0" AutomationProperties.Name="移除图片"><Path Data="M1,1 L11,11 M1,11 L11,1"/></Button>

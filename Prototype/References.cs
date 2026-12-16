@@ -18,6 +18,26 @@ namespace Blink
 
         internal NoteReference(string text, Uri web) { Text = text; Web = web; }
 
+        internal string Label
+        {
+            get
+            {
+                if (Web == null)
+                {
+                    string name = Path.GetFileName(Text.TrimEnd('\\','/'));
+                    return string.IsNullOrEmpty(name) || name.EndsWith(":") ? Text : name;
+                }
+                var parts = Web.GetComponents(UriComponents.Path,UriFormat.SafeUnescaped)
+                    .Split(new[]{'/'},StringSplitOptions.RemoveEmptyEntries);
+                string host = Web.Authority;
+                if (parts.Length == 0) return host;
+                string path = string.Join("/",parts);
+                if (host.Length + path.Length > 32 && parts.Length > 2)
+                    path = "…/" + string.Join("/",parts.Skip(parts.Length-2));
+                return host + "/" + path;
+            }
+        }
+
         // Only Explorer receives local paths. Never launch a file through its association.
         internal ProcessStartInfo StartInfo(bool directory)
         {
@@ -53,10 +73,20 @@ namespace Blink
             return value;
         }
 
-        // No disk access or network requests when painting a row.
-        internal static IEnumerable<NoteReference> Find(string text)
+        internal static bool IsDrivePath(string path) =>
+            !string.IsNullOrEmpty(path) && Regex.IsMatch(path,"^"+Drive,RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)
+            && path.IndexOfAny(InvalidLocal,2)<0;
+
+        internal static NoteReference[] Find(string text) => Split(text,out _);
+
+        // Only the display caption is shortened. Keep the entire original text for editing and copying.
+        internal static NoteReference[] Split(string text, out string caption)
         {
-            if (string.IsNullOrEmpty(text) || text.IndexOf(':') < 0) yield break;
+            caption = text ?? "";
+            if (caption.IndexOf(':') < 0) return Array.Empty<NoteReference>();
+            var targets = new List<NoteReference>();
+            var rest = new System.Text.StringBuilder();
+            int start = 0;
             var seen = new HashSet<string>(StringComparer.Ordinal);
             foreach (Match match in Token.Matches(text))
             {
@@ -71,43 +101,119 @@ namespace Blink
                 }
                 else if (value.IndexOfAny(InvalidLocal, 2) >= 0) continue;
 
-                if (seen.Add(value)) yield return new NoteReference(value, web);
+                rest.Append(text,start,match.Index-start);
+                start = match.Index + (quoted.Success ? match.Length : value.Length);
+                if (seen.Add(value)) targets.Add(new NoteReference(value, web));
             }
+            if (targets.Count == 0) return Array.Empty<NoteReference>();
+            caption = rest.Append(text,start,text.Length-start).ToString().Trim();
+            if (caption.Trim(' ','\t','\n','\r',',','，','。','、',';','；','.',':','：','(',')','（','）','"','“','”').Length==0)
+                caption="";
+            return targets.ToArray();
         }
     }
 
     internal sealed partial class Panel
     {
-        void AddReferences(StackPanel meta, Entry item)
+        void SetFiles(string[] paths)
         {
-            if (IsTrashed(item)) return;
-            var targets = ReferenceParser.Find(item.Text).ToArray();
-            if (targets.Length == 0) return;
-            bool web = targets.Any(t => t.Web != null);
-            var icon = new System.Windows.Shapes.Path {
-                Stroke = Quiet, StrokeThickness = 1.3,
-                Data = Geometry.Parse(web
-                    ? "M6,4 L8,2 A3,3 0 0 1 12,6 L10,8 M4,6 L2,8 A3,3 0 0 0 6,12 L8,10 M5,9 L9,5"
-                    : "M1,3 L5,3 7,5 14,5 14,13 1,13 Z")
-            };
-            var button = new Button { Content = icon, Tag = "References", MinWidth = 24, MinHeight = 24 };
-            AutomationProperties.SetName(button, targets.Length > 1 ? "选择链接或路径" : web ? "打开网页" : "在文件资源管理器中查看");
-            button.MouseEnter += (s,e) => icon.Stroke = Accent;
-            button.MouseLeave += (s,e) => icon.Stroke = Quiet;
-            button.Click += (s,e) => {
-                if (targets.Length == 1) OpenReference(targets[0]);
-                else ShowReferences(button, targets, false);
-            };
-            button.ContextMenuOpening += (s,e) => {
-                e.Handled = true;
-                ShowReferences(button, targets, true);
-            };
-            meta.Children.Add(button);
+            attachedFiles = paths != null && paths.Length > 0 ? paths : null;
+            var tray = Get<StackPanel>("FileList");
+            tray.Children.Clear();
+            Show("FileTray",attachedFiles != null);
+            foreach (var path in attachedFiles ?? Array.Empty<string>())
+            {
+                var line = new DockPanel();
+                var remove = new Button { Tag="RemoveFile", Width=30, Height=32, Content=MenuGlyph("M3,3 L13,13 M3,13 L13,3",MenuInk) };
+                AutomationProperties.SetName(remove,"移除 " + Path.GetFileName(path));
+                remove.Click += (s,e) => SetFiles(attachedFiles.Where(f=>f!=path).ToArray());
+                DockPanel.SetDock(remove,Dock.Right);
+                line.Children.Add(remove);
+                line.Children.Add(ReferenceButton(new NoteReference(path,null),false,false));
+                tray.Children.Add(line);
+            }
+            if (!changing) { ComposerChanged(); FocusInput(); }
         }
 
-        void ShowReferences(Button button, NoteReference[] targets, bool copy)
+        Button ReferenceButton(NoteReference target,bool secondary,bool done)
         {
-            OpenMenu(ReferenceMenu(targets,copy),button);
+            bool web = target.Web != null;
+            var line = new DockPanel();
+            var color = done ? Quiet : secondary ? MenuInk : Light;
+            if (web)
+            {
+                var link = MenuGlyph("M15,8 A7,7 0 1 1 1,8 A7,7 0 1 1 15,8 M1,8 H15 M8,1 C4,4 4,12 8,15 C12,12 12,4 8,1",
+                    done ? Quiet : MenuInk);
+                link.StrokeThickness=1.15;
+                link.Margin=new Thickness(4,0,11,0);
+                line.Children.Add(link);
+            }
+            else
+            {
+                var icon = new Image { Width=24, Height=24, Margin=new Thickness(0,0,7,0), Opacity=done ? .6 : 1 };
+                RenderOptions.SetBitmapScalingMode(icon,BitmapScalingMode.HighQuality);
+                FileIcons.Load(icon,target.Text);
+                line.Children.Add(icon);
+            }
+            var label = new TextBlock {
+                Text=target.Label, Foreground=color, FontSize=secondary ? Math.Max(12,BodySize-1.5) : BodySize,
+                VerticalAlignment=VerticalAlignment.Center, TextTrimming=TextTrimming.CharacterEllipsis,
+                TextDecorations=done ? TextDecorations.Strikethrough : null
+            };
+            line.Children.Add(label);
+            var button = new Button {
+                Content=line, Tag="References", HorizontalAlignment=HorizontalAlignment.Left,
+                MinHeight=web ? 24 : 28, MinWidth=0, Padding=new Thickness(0)
+            };
+            AutomationProperties.SetName(button,(web ? "打开网页 " : "在文件资源管理器中查看 ")+target.Text);
+            button.MouseEnter += (s,e) => label.Foreground = Accent;
+            button.MouseLeave += (s,e) => label.Foreground = color;
+            button.Click += (s,e) => OpenReference(target);
+            button.ContextMenu = ReferenceMenu(new[]{target},true);
+            return button;
+        }
+
+        Button PhotoButton(Entry item)
+        {
+            var image = new Image { Width=42, Height=42, Stretch=Stretch.Uniform,
+                Clip=new RectangleGeometry(new Rect(0,0,42,42),5,5) };
+            RenderOptions.SetBitmapScalingMode(image,BitmapScalingMode.HighQuality);
+            FileIcons.Load(image,store.ImagePath(item.Image));
+            var button = new Button { Content=image, Tag="Photo", Margin=new Thickness(0,0,10,0),
+                VerticalAlignment=VerticalAlignment.Top, HorizontalAlignment=HorizontalAlignment.Left };
+            if (item.ImageOrigin == null)
+            {
+                AutomationProperties.SetName(button,"查看图片");
+                button.Click += (s,e) => Preview(item.Image);
+            }
+            else
+            {
+                var origin = new NoteReference(item.ImageOrigin,null);
+                AutomationProperties.SetName(button,"在文件资源管理器中查看 "+origin.Label);
+                button.Click += (s,e) => OpenReference(origin);
+                var menu=ReferenceMenu(new[]{origin},true);
+                AddChoice(menu,"查看图片",()=>Preview(item.Image));
+                button.ContextMenu=menu;
+            }
+            return button;
+        }
+
+        FrameworkElement RecordContent(Entry item,FrameworkElement caption,NoteReference[] links)
+        {
+            bool photo=!string.IsNullOrEmpty(item.Image);
+            if (!photo && caption!=null && links.Length==0 && item.Files==null) return caption;
+            var body = new DockPanel();
+            if (photo) body.Children.Add(PhotoButton(item));
+            var details = new StackPanel { VerticalAlignment=VerticalAlignment.Center };
+            if (caption!=null) details.Children.Add(caption);
+            if (!IsTrashed(item))
+                foreach(var target in links)
+                    details.Children.Add(ReferenceButton(target,caption!=null,item.Done));
+            if (item.Files!=null)
+                foreach(var path in item.Files)
+                    details.Children.Add(ReferenceButton(new NoteReference(path,null),caption!=null,item.Done));
+            body.Children.Add(details);
+            return body;
         }
 
         internal ContextMenu ReferenceMenu(NoteReference[] targets, bool copy)
@@ -127,6 +233,8 @@ namespace Blink
             return menu;
         }
 
+        internal Action<ProcessStartInfo> LaunchReference = info=>Process.Start(info)?.Dispose();
+
         void OpenReference(NoteReference target)
         {
             try
@@ -142,7 +250,7 @@ namespace Blink
                     folder = Directory.Exists(target.Text);
                     if (!folder && !File.Exists(target.Text)) { Notice("找不到这个文件或文件夹。"); return; }
                 }
-                Process.Start(target.StartInfo(folder))?.Dispose();
+                LaunchReference(target.StartInfo(folder));
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException ||
                 ex is ArgumentException || ex is InvalidOperationException || ex is NotSupportedException ||
