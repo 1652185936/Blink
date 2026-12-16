@@ -51,6 +51,7 @@ namespace Blink
             };
             input = Get<TextBox>("Input");
             query = Get<TextBox>("Query");
+            Get<Image>("Welcome").Source = Mascot.Flight;
             ApplyAppearance();
             InitEdge();
             Window.SourceInitialized += delegate {
@@ -216,6 +217,8 @@ namespace Blink
             Show("SearchBar", open);
             if (open) { query.Focus(); query.SelectAll(); }
             else { query.Clear(); FocusInput(); }
+            if (Get<TextBlock>("Empty").Visibility==Visibility.Visible)
+                Show("Welcome", !open && shelf==Shelf.Inbox && !calendarOpen);
         }
 
         private void FocusInput()

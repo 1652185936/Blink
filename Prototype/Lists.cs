@@ -133,6 +133,7 @@ namespace Blink
             }
 
             Show("Empty", visible.Count == 0);
+            Show("Welcome", visible.Count == 0 && shelf == Shelf.Inbox && !calendarOpen && !query.IsVisible);
             var empty = Get<TextBlock>("Empty");
             empty.Margin = new Thickness(0,calendarOpen ? 14 : 15,0,15);
             empty.Text = q.Length > 0 ? "没找到相关待办" : calendarOpen ? "这天还没有安排" : EmptyShelf();

@@ -27,6 +27,7 @@ namespace Blink
         private readonly Forms.NotifyIcon tray;
         private readonly Forms.ContextMenu menu;
         private readonly Drawing.Icon icon;
+        private readonly System.IO.Stream iconStream;
         private bool disposed;
 
         public bool HotkeyReady { get; private set; }
@@ -38,8 +39,8 @@ namespace Blink
             if (source == null)
                 throw new InvalidOperationException("请在窗口初始化后创建桌面入口。");
 
-            icon = Drawing.Icon.ExtractAssociatedIcon(Forms.Application.ExecutablePath)
-                ?? (Drawing.Icon)Drawing.SystemIcons.Application.Clone();
+            iconStream = Mascot.OpenIcon();
+            icon = new Drawing.Icon(iconStream, Forms.SystemInformation.SmallIconSize);
             menu = new Forms.ContextMenu(new[]
             {
                 new Forms.MenuItem("打开 " + Program.DisplayName, delegate { summon(); }) { DefaultItem = true },
@@ -98,6 +99,7 @@ namespace Blink
             tray.Dispose();
             menu.Dispose();
             icon.Dispose();
+            iconStream.Dispose();
         }
 
         public static void Place(Window w, double left, double top)

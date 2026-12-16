@@ -1,8 +1,8 @@
-# <img src="Brand/Blink.svg" width="40" alt=""> 闪记 Blink
+# <img src="Brand/Zhazha.png" width="54" alt="眨眨"> 闪记 Blink
 
 一个用键盘就能随手记事的 Windows 桌面小窗。按 `Ctrl + Alt + Space` 唤起，直接打字，按 `Enter` 追加到清单。勾选后记录留在原位，想换顺序就拖动。
 
-**[下载 Windows 安装包 0.2.0](https://github.com/1652185936/Blink/raw/refs/heads/main/Preview/Blink-Setup-0.2.0.msi)** · [免安装版 Blink.exe](https://github.com/1652185936/Blink/raw/refs/heads/main/Preview/Blink.exe) · [更新记录](CHANGELOG.md) · [操作说明](PRODUCT.md)
+**[下载 Windows 安装包 0.2.1](https://github.com/1652185936/Blink/raw/refs/heads/main/Preview/Blink-Setup-0.2.1.msi)** · [免安装版 Blink.exe](https://github.com/1652185936/Blink/raw/refs/heads/main/Preview/Blink.exe) · [更新记录](CHANGELOG.md) · [操作说明](PRODUCT.md)
 
 <p>
   <img src="Preview/desktop.png" alt="闪记清单与底部输入框" width="45%" align="top">
@@ -43,4 +43,6 @@
 .\Installer\build.ps1
 ```
 
-第一条命令生成 `Preview\Blink.exe`，第二条使用隔离数据测试存储、日期、链接、备份和窗口交互。最后一条通过 Windows Installer 和 makecab 构建 MSI，并解包核对程序内容。若修改了 [图标源文件](Brand/Blink.svg)，编译前可用 Windows PowerShell 运行 `powershell.exe -STA -File .\Brand\build-icon.ps1` 生成多尺寸图标。
+第一条命令生成 `Preview\Blink.exe`，第二条使用隔离数据测试存储、日期、链接、备份和窗口交互。最后一条通过 Windows Installer 和 makecab 构建 MSI，并解包核对程序内容。
+
+吉祥物是小飞鼠「眨眨」。如果修改了[滑翔姿势](Brand/Zhazha.png)或[托盘头像](Brand/Zhazha-face.png)，编译前用 Windows PowerShell 运行 `powershell.exe -STA -File .\Brand\build-icon.ps1` 重新生成图标。

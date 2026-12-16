@@ -64,6 +64,10 @@ namespace Blink
             var footer=new DockPanel{Height=38};
             var version=typeof(Program).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>().InformationalVersion;
             var about=ActionButton("闪记 Blink   v"+version,null);
+            var signature=new StackPanel { Orientation=Orientation.Horizontal };
+            signature.Children.Add(new Image { Source=Mascot.Face, Width=21, Height=21, Margin=new Thickness(0,0,7,0) });
+            signature.Children.Add(new TextBlock { Text=(string)about.Content, VerticalAlignment=VerticalAlignment.Center });
+            about.Content=signature;
             about.Click+=(s,e)=>{
                 var menu=NewMenu();
                 AddChoice(menu,"查看更新",()=>VisitProject("/blob/main/CHANGELOG.md"));

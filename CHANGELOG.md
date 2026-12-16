@@ -1,8 +1,15 @@
 # 闪记 Blink 更新记录
 
+## 0.2.1 · 2026-12-16
+
+[Windows 安装包](https://github.com/1652185936/Blink/raw/refs/heads/main/Preview/Blink-Setup-0.2.1.msi) · [免安装版](https://github.com/1652185936/Blink/raw/refs/heads/main/Preview/Blink.exe)
+
+- 小飞鼠「眨眨」成为闪记的吉祥物。大图标采用滑翔姿势，托盘小图标采用眨眼头像。
+- 在空清单和设置页可以看到眨眨，写下第一条记录后清单恢复原有布局。
+
 ## 0.2.0 · 2026-12-16
 
-[Windows 安装包](https://github.com/1652185936/Blink/raw/refs/heads/main/Preview/Blink-Setup-0.2.0.msi) · [免安装版](https://github.com/1652185936/Blink/raw/refs/heads/main/Preview/Blink.exe)
+[Windows 安装包](https://github.com/1652185936/Blink/raw/refs/tags/v0.2.0/Preview/Blink-Setup-0.2.0.msi) · [免安装版](https://github.com/1652185936/Blink/raw/refs/tags/v0.2.0/Preview/Blink.exe)
 
 - 新图标采用闪电与折角便签，窗口支持深色、浅色和跟随系统。
 - 点击左上角「闪记」进入重要清单、归档、回收站和设置。标记重要、勾选完成都保留原顺序。

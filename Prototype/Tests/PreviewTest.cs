@@ -392,10 +392,19 @@ namespace Blink
                 Check(new[]{"Calendar","Find","Pin","HideToTray","AddImage","Submit"}.All(n=>Get<Button>(n).ToolTip==null),
                     "main controls have no tooltips");
                 Check(p.Book.Items.Count == 0 && !Get<Button>("Submit").IsEnabled,"clean notebook");
+                using (var stream = Mascot.OpenIcon()) {
+                    var frames = new IconBitmapDecoder(stream,BitmapCreateOptions.None,BitmapCacheOption.OnLoad).Frames;
+                    Check(frames.Select(f=>f.PixelWidth).OrderBy(n=>n).SequenceEqual(new[]{16,20,24,32,40,48,64,96,128,256}),
+                        "all Windows mascot sizes are embedded");
+                }
+                Check(Get<Image>("Welcome").IsVisible && Mascot.Flight.PixelWidth==128 && Mascot.Face.PixelWidth==32, "mascot greets an empty list");
                 Capture("empty");
+                Hit("Find"); Check(!Get<Image>("Welcome").IsVisible,"search stays clear of mascot");
+                Hit("CloseSearch"); Check(Get<Image>("Welcome").IsVisible,"empty greeting returns after search");
                 Enter("   ");
                 Check(p.Book.Items.Count == 0,"ignore whitespace");
                 Enter("耳机充电");
+                Check(!Get<Image>("Welcome").IsVisible,"first item replaces the mascot");
                 Check(p.Book.Items.Count == 1, "Enter creates one item");
                 Enter("给爸妈打个电话");
                 Enter("买牛奶和鸡蛋");

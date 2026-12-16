@@ -143,7 +143,11 @@
             <TextBlock x:Name="DayLabel" Margin="3,1,0,6" Foreground="{DynamicResource Icon}" FontSize="13" FontWeight="SemiBold"/>
           </StackPanel>
           <StackPanel x:Name="Rows"/>
-          <TextBlock x:Name="Empty" Foreground="{DynamicResource Quiet}" Margin="0,15" HorizontalAlignment="Center" FontSize="13" IsHitTestVisible="False"/>
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" IsHitTestVisible="False">
+            <Image x:Name="Welcome" Width="44" Height="44" Visibility="Collapsed" Margin="0,0,10,0"
+                   RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="闪记的小飞鼠眨眨"/>
+            <TextBlock x:Name="Empty" Foreground="{DynamicResource Quiet}" Margin="0,15" VerticalAlignment="Center" FontSize="13"/>
+          </StackPanel>
         </StackPanel>
       </ScrollViewer>
     </Grid>
