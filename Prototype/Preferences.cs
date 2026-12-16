@@ -55,7 +55,7 @@ namespace Blink
 
     internal sealed partial class Panel
     {
-        private Brush Light, Quiet, Accent, Highlight, Line, FocusLine, Surface, SelectedColor, WarningInk, IdleButton;
+        private Brush Light, Quiet, Accent, Highlight, Line, FocusLine, Surface, SelectedColor, WarningInk;
         private bool lightMode;
         private double BodySize => Book.TextSize >= 12 && Book.TextSize <= 22 ? Book.TextSize : 15;
 
@@ -71,7 +71,6 @@ namespace Blink
             SelectedColor = tone("#393C43","#E5E6EA");
             Surface = tone("#1E2024","#F0F1F4");
             WarningInk = tone("#FF9694","#B31B22");
-            IdleButton = tone("#FFFFFF","#8B8F97");
             switch (Book.AccentColor) {
                 case "Mint": Highlight=Ink("#78E5BA"); Accent=lightMode?Ink("#00674E"):Highlight; break;
                 case "Blue": Highlight=Ink("#8BC3FF"); Accent=lightMode?Ink("#165FAD"):Highlight; break;
@@ -93,7 +92,6 @@ namespace Blink
             if (month==null) return;
             month.SetPalette(lightMode, Light, Accent, Highlight);
             DrawPin(); DrawCalendarGlyph();
-            Get<System.Windows.Shapes.Ellipse>("SendCircle").Fill = Btn("Submit").IsEnabled ? Highlight : IdleButton;
             RefreshList(false);
             RequestFit();
         }

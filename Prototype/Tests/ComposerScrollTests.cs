@@ -1,21 +1,70 @@
 using System;
 using System.IO;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Shapes;
 
 namespace Blink
 {
     internal static partial class PreviewTest
     {
+        static void CheckSendButton()
+        {
+            var root=(Grid)p.Window.Content;
+            var submit=Get<Button>("Submit");
+            var face=(Ellipse)submit.Template.FindName("SendDisc",submit);
+            Check(!submit.IsEnabled && face.Fill==root.Resources["Selected"] && submit.ActualWidth==36 &&
+                  submit.ActualHeight==36,"idle send button retains the complete hit area");
+            // Vary layout DPI as well as render DPI. The old crop appeared after rounding at 150%.
+            foreach (double scale in new[]{1,1.25,1.5,1.75,2})
+            {
+                var stage=new Grid { UseLayoutRounding=true };
+                stage.Resources.MergedDictionaries.Add(root.Resources);
+                var button=new Button { Style=submit.Style };
+                stage.Children.Add(button);
+                // SetRootDpi propagates to existing visuals only.
+                button.ApplyTemplate();
+                VisualTreeHelper.SetRootDpi(stage,new DpiScale(scale,scale));
+                stage.Measure(new Size(36,36));
+                stage.Arrange(new Rect(0,0,36,36));
+                stage.UpdateLayout();
+                int size=(int)(36*scale);
+                var bitmap=new RenderTargetBitmap(size,size,96*scale,96*scale,PixelFormats.Pbgra32);
+                bitmap.Render(stage);
+                var pixels=new byte[size*size*4];
+                bitmap.CopyPixels(pixels,size*4,0);
+                bool Solid(int x,int y) => pixels[(y*size+x)*4+3]>=128;
+                int middle=size/2;
+                var disc=(Ellipse)button.Template.FindName("SendDisc",button);
+                bool round=VisualTreeHelper.GetDpi(disc).DpiScaleX==scale;
+                for (int i=0;i<size;i++)
+                {
+                    double distance=Math.Abs(i+.5-size/2.0);
+                    if (Math.Abs(distance-16*scale)<.1) continue; // Half-covered boundary pixel.
+                    bool expected=distance<16*scale;
+                    round &= Solid(i,middle)==expected && Solid(middle,i)==expected;
+                }
+                Check(round,"send disc has even margins on four edges at "+scale*100+"%");
+                stage.Resources.MergedDictionaries.Clear();
+            }
+        }
+
         static void CheckComposerScroll(string folder)
         {
             p=new Panel(new LocalStore(folder),true);
             p.Window.Show(); Flush();
+            CheckSendButton();
             var input=Get<TextBox>("Input");
             var host=(ScrollViewer)input.Template.FindName("PART_ContentHost",input);
             var bar=(ScrollBar)host.Template.FindName("PART_VerticalScrollBar",host);
             input.Text="整理相册"; Flush();
+            var send=Get<Button>("Submit");
+            Check(send.IsEnabled && ((Ellipse)send.Template.FindName("SendDisc",send)).Fill==
+                ((Grid)p.Window.Content).Resources["Fill"],"send glider switches to the active theme color");
             Check(Get<Button>("AddImage")==null && Get<Button>("Submit").IsVisible,
                 "composer keeps the send button without a separate image button");
             Check(!bar.IsVisible && host.ScrollableHeight==0,"short draft has no scrollbar");

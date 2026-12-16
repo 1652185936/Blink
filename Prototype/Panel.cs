@@ -303,9 +303,7 @@ namespace Blink
             if (!changing) RefreshToday();
             Show("Hint", input.Text.Length == 0);
             Get<TextBlock>("Hint").Text = HasAttachments ? "补充说明…" : "添加待办…";
-            bool enabled = !EmptyComposer;
-            Btn("Submit").IsEnabled = enabled;
-            Get<System.Windows.Shapes.Ellipse>("SendCircle").Fill = enabled ? Highlight : IdleButton;
+            Btn("Submit").IsEnabled = !EmptyComposer;
             if (!changing) CheckSchedule();
             if (!changing && (Book.Draft != input.Text || Book.DraftImage != attachment ||
                 Book.DraftFiles != attachedFiles))

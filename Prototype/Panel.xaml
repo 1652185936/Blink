@@ -100,6 +100,58 @@
         </Setter.Value>
       </Setter>
     </Style>
+    <!-- The whole 36 DIP square is clickable. Scale the artwork as one unit so
+         layout rounding cannot trim the trailing edges of the disc. -->
+    <Style x:Key="SendButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="Width" Value="36"/>
+      <Setter Property="Height" Value="36"/>
+      <Setter Property="Padding" Value="0"/>
+      <Setter Property="Background" Value="{DynamicResource Fill}"/>
+      <Setter Property="Foreground" Value="{DynamicResource OnAccent}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Grid Background="Transparent">
+              <Viewbox Stretch="Uniform" IsHitTestVisible="False" UseLayoutRounding="False">
+                <Canvas Width="36" Height="36">
+                  <Ellipse x:Name="SendDisc" Canvas.Left="2" Canvas.Top="2" Width="32" Height="32"
+                           Fill="{TemplateBinding Background}"/>
+                  <Canvas x:Name="Glider" Width="36" Height="36">
+                    <Path Stroke="{x:Null}" Fill="{TemplateBinding Foreground}"
+                          Data="M8.2,15.2 Q6.8,16.1 8.4,17 L13,19 Q13.7,19.3 14.4,18.8
+                                L22.5,12.9 Q23.4,12.3 22.7,13.2 L16.1,20.5 Q15.5,21.2 16.3,21.9
+                                L21.2,26 Q22.5,27.1 23,25.3 L27,10 Q27.6,7.8 25.4,8.6 Z"/>
+                    <Path Stroke="{TemplateBinding Foreground}" StrokeThickness="1.5"
+                          StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                          Data="M11.9,21.4 L9.6,23 M14.1,23.8 L12.9,25.4"/>
+                  </Canvas>
+                </Canvas>
+              </Viewbox>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Glider" Property="RenderTransform">
+                  <Setter.Value><TranslateTransform X="0.9" Y="-0.9"/></Setter.Value>
+                </Setter>
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="Glider" Property="RenderTransform">
+                  <Setter.Value><TranslateTransform X="-0.4" Y="0.4"/></Setter.Value>
+                </Setter>
+                <Setter TargetName="SendDisc" Property="Opacity" Value=".85"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+      <Style.Triggers>
+        <Trigger Property="IsEnabled" Value="False">
+          <Setter Property="Background" Value="{DynamicResource Selected}"/>
+          <Setter Property="Foreground" Value="{DynamicResource Icon}"/>
+          <Setter Property="Cursor" Value="Arrow"/>
+        </Trigger>
+      </Style.Triggers>
+    </Style>
     <Style TargetType="TextBox">
       <Setter Property="Background" Value="Transparent"/>
       <Setter Property="Foreground" Value="{DynamicResource Text}"/>
@@ -287,12 +339,8 @@
                      VerticalContentAlignment="Center" VerticalScrollBarVisibility="Auto"
                      HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="添加待办"/>
           </Grid>
-          <Button x:Name="Submit" Grid.Column="1" Width="36" Height="36" VerticalAlignment="Bottom" AutomationProperties.Name="发送">
-            <Grid Width="35" Height="35">
-              <Ellipse x:Name="SendCircle" Fill="{DynamicResource Text}"/>
-              <Path x:Name="Arrow" Stroke="{DynamicResource OnAccent}" StrokeThickness="2" HorizontalAlignment="Center" VerticalAlignment="Center" Data="M2,8 L8,2 14,8 M8,2 L8,16"/>
-            </Grid>
-          </Button>
+          <Button x:Name="Submit" Grid.Column="1" Style="{StaticResource SendButton}"
+                  VerticalAlignment="Bottom" AutomationProperties.Name="发送"/>
         </Grid>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
             <TextBlock x:Name="AssignLabel" Visibility="Collapsed" VerticalAlignment="Center"

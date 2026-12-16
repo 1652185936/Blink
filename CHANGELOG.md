@@ -1,8 +1,15 @@
 # 闪记 Blink 更新记录
 
+## 0.2.10 · 2026-12-16
+
+[Windows 安装包](https://github.com/1652185936/Blink/raw/refs/heads/main/Preview/Blink-Setup-0.2.10.msi) · [免安装版](https://github.com/1652185936/Blink/raw/refs/heads/main/Preview/Blink.exe)
+
+- 发送图标换成带两道尾迹的纸飞机，输入文字或添加附件后亮起。
+- 修复 Windows 缩放时发送按钮右侧和底部被裁切的问题，保留原来的点击范围。
+
 ## 0.2.9 · 2026-12-16
 
-[Windows 安装包](https://github.com/1652185936/Blink/raw/refs/heads/main/Preview/Blink-Setup-0.2.9.msi) · [免安装版](https://github.com/1652185936/Blink/raw/refs/heads/main/Preview/Blink.exe)
+[Windows 安装包](https://github.com/1652185936/Blink/raw/refs/tags/v0.2.9/Preview/Blink-Setup-0.2.9.msi) · [免安装版](https://github.com/1652185936/Blink/raw/refs/tags/v0.2.9/Preview/Blink.exe)
 
 - 点标题打开独立详情窗。底部输入的整段文字作为标题，打开详情时保留正在写的新待办和当前搜索。
 - 在详情里改标题、补正文、调整日期和时间、标星、勾选子任务或管理附件。按 Ctrl + S 保存，Esc 取消。
