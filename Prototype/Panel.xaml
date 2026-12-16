@@ -324,10 +324,10 @@
                       VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
           <StackPanel x:Name="FileList"/>
         </ScrollViewer>
-        <StackPanel x:Name="Attached" Orientation="Horizontal" Margin="6,3,0,8" Visibility="Collapsed">
-          <Image x:Name="Thumbnail" Height="45" MaxWidth="140" Stretch="Uniform" Cursor="Hand" AutomationProperties.Name="查看图片"/>
-          <Button x:Name="RemoveImage" Margin="6,0,0,0" AutomationProperties.Name="移除图片"><Path Data="M1,1 L11,11 M1,11 L11,1"/></Button>
-        </StackPanel>
+        <ScrollViewer x:Name="PhotoTray" MaxHeight="134" Margin="5,0,0,3" Visibility="Collapsed"
+                      VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+          <WrapPanel x:Name="Attached"/>
+        </ScrollViewer>
         <Grid>
           <Grid.ColumnDefinitions>
             <ColumnDefinition/><ColumnDefinition Width="Auto"/>

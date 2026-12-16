@@ -2,7 +2,7 @@
 
 一个用键盘就能随手记事的 Windows 桌面小窗。按 `Ctrl + Alt + Space` 唤起，直接打字，按 `Enter` 追加到清单。勾选后记录留在原位，想换顺序就拖动。
 
-**[下载 Windows 安装包 0.2.10](https://github.com/1652185936/Blink/raw/refs/heads/main/Preview/Blink-Setup-0.2.10.msi)** · [免安装版 Blink.exe](https://github.com/1652185936/Blink/raw/refs/heads/main/Preview/Blink.exe) · [更新记录](CHANGELOG.md) · [操作说明](PRODUCT.md)
+**[下载 Windows 安装包 0.2.11](https://github.com/1652185936/Blink/raw/refs/heads/main/Preview/Blink-Setup-0.2.11.msi)** · [免安装版 Blink.exe](https://github.com/1652185936/Blink/raw/refs/heads/main/Preview/Blink.exe) · [更新记录](CHANGELOG.md) · [操作说明](PRODUCT.md)
 
 <p>
   <img src="Preview/desktop.png" alt="闪记清单与底部输入框" width="45%" align="top">
@@ -17,7 +17,7 @@
 | --- | --- |
 | 唤起闪记 | `Ctrl + Alt + Space` 或单击托盘图标 |
 | 连续记录 | `Enter` 发送，`Shift + Enter` 换行 |
-| 附图 | 在输入框按 `Ctrl + V` 粘贴截图或复制的单张图片，也可右键选择「从文件选图…」 |
+| 附图 | 在输入框或详情里连续粘贴截图，或在资源管理器多选图片后一次粘贴。点缩略图旁的 × 单独移除 |
 | 记住文件位置 | 在资源管理器里复制文件或文件夹，回到闪记粘贴。点击文件名定位到原文件，点击文件夹进入该目录 |
 | 查看和补充 | 点记录标题打开[详情窗](Preview/details.png)，可改标题、写正文、改期或粘贴附件。按 `Ctrl + S` 保存，`Esc` 取消 |
 | 改上一条 | 输入框为空时按 `↑` 打开最近一条的详情，改完标题按 `Enter` 保存 |
@@ -29,7 +29,7 @@
 | 贴边收起 | 拖到屏幕左边、右边或顶部松开，移开鼠标收起，移回边缘展开 |
 | 暂时隐藏或退出 | 点击 × 隐藏至托盘，右键托盘图标选择“退出闪记” |
 
-记录、草稿和图片只存放在本机，未加密。文件和文件夹保存本地路径，原文件移动后路径可能失效。单独粘贴的图片还会保存一份图片副本。新用户的数据目录为 `%LOCALAPPDATA%\Blink\Notes`，旧版用户沿用 `%LOCALAPPDATA%\PocketList\Prototype`。卸载会保留数据。当前版本没有云同步或定时提醒。
+记录、草稿和图片只存放在本机，未加密。粘贴的截图和可读取的本地图片会保存副本，普通文件和文件夹只记录路径，原文件移动后路径可能失效。新用户的数据目录为 `%LOCALAPPDATA%\Blink\Notes`，旧版用户沿用 `%LOCALAPPDATA%\PocketList\Prototype`。卸载会保留数据。当前版本没有云同步或定时提醒。
 
 <p>
   <img src="Preview/calendar.png" alt="日历与所选日期的清单" width="45%" align="top">

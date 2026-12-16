@@ -38,6 +38,8 @@ namespace Blink
                     && legacy.Items.All(item => item.Steps.Count == 0 && item.Time == null)
                     && legacy.Width == 402 && legacy.Height == 502, "legacy defaults and original order");
                 Check(legacy.Items.All(item => item.Body == ""), "legacy titles have an empty detail body");
+                Check(legacy.Items.All(item => item.Photos.Length == 0) && legacy.DraftPhotos.Length == 0,
+                    "legacy entries and drafts without images use empty lists");
                 byte[] bytes = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/w8AAwMCAO+aAiAAAAAASUVORK5CYII=");
                 string image = store.AddImage(bytes);
                 Check(File.ReadAllBytes(store.ImagePath(image)).SequenceEqual(bytes)
@@ -59,6 +61,8 @@ namespace Blink
                 book.DraftDay = "2026-12-16";
                 store.Save(book);
                 var copy = new LocalStore(folder).Load();
+                Check(copy.Items[0].Photos.Single().Name == image && copy.DraftPhotos.Single().Name == image &&
+                    !File.ReadAllText(path).Contains("ExtraImages"), "legacy first image fields round trip without extra arrays");
                 Check(copy.Items[0].Body == first.Body && copy.Items[0].TextWithPaths == first.Text &&
                     copy.Items[1].Body == "", "multiline details stay separate from the complete title");
                 Check(copy.Items[0].Day == first.Day && copy.Items[1].Day == null && copy.DraftDay == book.DraftDay,
@@ -107,6 +111,35 @@ namespace Blink
                 Check(attachments.All(item => item.Text == "") && attachments[0].Files.Single() == copy.Items[0].Files[0]
                     && attachments[0].Body == "文件说明" && attachments[1].Image == image && attachments[1].Body == "图片说明",
                     "files and images accept details without a title");
+                var second = new PhotoRef(store.AddImage(bytes), @"D:\展览\作品 二.png");
+                var third = new PhotoRef(store.AddImage(bytes), @"D:\展览\作品三.jpg");
+                copy.Items[1].Photos = new[] { new PhotoRef(image), second, third };
+                copy.DraftPhotos = new[] { third, new PhotoRef(image), second };
+                store.Save(copy);
+                var multi = new LocalStore(folder).Load();
+                var gallery = multi.Items[1];
+                Check(gallery.Photos.SequenceEqual(copy.Items[1].Photos) && gallery.Image == image &&
+                    multi.DraftPhotos.SequenceEqual(copy.DraftPhotos) && multi.DraftImageOrigin == third.Origin &&
+                    multi.Items[0].Files.Single() == copy.Items[0].Files.Single(),
+                    "ordered photos and origins in entries and drafts survive reload alongside files");
+                Check(gallery.TextWithPaths == second.Origin + Environment.NewLine + third.Origin,
+                    "all photo origins are searchable and copied in order");
+                var edit = gallery.CopyForDetails();
+                edit.Photos = edit.Photos.Skip(1).ToArray();
+                Check(edit.Image == second.Name && edit.ImageOrigin == second.Origin && gallery.Image == image &&
+                    gallery.Photos.Length == 3, "removing the first photo in an edit leaves the saved list intact");
+                multi.Items[1] = edit;
+                edit.Photos = new[] { second, new PhotoRef("../bad.png") };
+                Check(Throws<ArgumentException>(() => store.Save(multi)), "validate names after the first photo");
+                edit.Photos = new[] { second };
+                multi.DraftPhotos = new[] { third, new PhotoRef(image, "../bad.png") };
+                Check(Throws<InvalidDataException>(() => store.Save(multi)), "validate every draft photo origin");
+                multi.DraftPhotos = Array.Empty<PhotoRef>();
+                store.Save(multi);
+                var trimmed = store.Load();
+                Check(trimmed.DraftImage == null && trimmed.DraftImageOrigin == null && trimmed.DraftPhotos.Length == 0 &&
+                    trimmed.Items[1].Photos.Single().Equals(second) && !File.ReadAllText(path).Contains("ExtraImages"),
+                    "clearing draft photos and removing extras restores the single photo format");
                 File.WriteAllText(path, "{}");
                 File.WriteAllText(Path.Combine(folder, "notebook.bak"), "null");
                 Check(Throws<InvalidDataException>(() => store.Load())

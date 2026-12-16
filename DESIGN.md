@@ -101,7 +101,9 @@ components:
 
 输入多行文字时向上扩展，超出可视高度后出现[细滚动条](Preview/composer-scroll.png)。滑块可见宽度为 3 DIP，拖动区域为 10 DIP。右键可选图，附图时在文字上方展示[图片预览](Preview/picture.png)。按 `Enter` 发送，焦点留在输入框。按 `Shift+Enter` 换行。选日后连续发送的待办都归入该日。
 
-[记录详情](Preview/details.png)使用独立、可缩放的小窗。标题完整保留快速输入的文字。标题下的日期和时间共用一行，正文直接写在分隔线下方。内容过长时中间区域滚动，底部保留附件、取消和保存。清单中用纸页图标表示有正文。[浅色详情](Preview/details-light.png)
+[记录详情](Preview/details.png)默认居中，窗口为 990 × 690 DIP，含四周各 8 DIP 的阴影留白。工作区较小时自动缩小，右下角可手动调整。标题完整保留快速输入的文字。标题下的日期和时间共用一行，正文直接写在分隔线下方。内容过长时中间区域滚动，底部保留附件、取消和保存。[浅色详情](Preview/details-light.png)
+
+多图按追加顺序排列，缩略图宽度不足时自动换行。[草稿](Preview/multi-draft.png)和[详情](Preview/multi-details.png)里可以逐张移除，[清单](Preview/multi-list.png)里点击缩略图可预览截图或定位本地文件。
 
 主清单按原有顺序排列。相邻同日记录共用一个日期标题，只有当天记录时省略标题。月历已标明所选日，清单里只保留各条记录的具体时间。勾选框对齐正文首行，长文自然换行，手写编号保持悬挂缩进。[混合清单](Preview/mixed.png) · [窄窗口大字号](Preview/mixed-narrow.png)
 

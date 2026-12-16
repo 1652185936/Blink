@@ -56,7 +56,7 @@ namespace Blink
             // Keep object identity for existing row, drag and subtask undo handlers.
             item.Text=draft.Text; item.Body=draft.Body;
             item.Day=draft.Day; item.Time=draft.Time;
-            item.Image=draft.Image; item.ImageOrigin=draft.ImageOrigin; item.Files=draft.Files;
+            item.Photos=draft.Photos; item.Files=draft.Files;
             item.Important=draft.Important; item.Done=draft.Done;
             for (int i=0; i<item.Steps.Count; i++) item.Steps[i].Done=draft.Steps[i].Done;
             dirty=false; draftTimer.Stop(); DailyBackup();
@@ -81,7 +81,8 @@ namespace Blink
                 FontFamily=(FontFamily)root.GetValue(TextElement.FontFamilyProperty)
             };
             win.Resources.MergedDictionaries.Add(root.Resources);
-            Desktop.CenterDialog(win,bounds,536,478);
+            // At 150% the visible area is 1461 × 1011 px, excluding the shadow margin.
+            Desktop.CenterDialog(win,bounds,990,690);
             Part<DockPanel>("DetailBar").MouseLeftButtonDown+=(s,e)=>{
                 if (e.LeftButton==MouseButtonState.Pressed) win.DragMove();
             };
@@ -189,13 +190,13 @@ namespace Blink
             bool Modified() => item.Text!=title.Text || item.Body!=body.Text ||
                 item.Important!=draft.Important || item.Done!=draft.Done || item.Day!=draft.Day || item.Time!=draft.Time ||
                 !(item.Files ?? Array.Empty<string>()).SequenceEqual(draft.Files ?? Array.Empty<string>()) ||
-                item.Image!=draft.Image || item.ImageOrigin!=draft.ImageOrigin ||
+                !item.Photos.SequenceEqual(draft.Photos) ||
                 draft.Steps.Where((step,i)=>step.Done!=item.Steps[i].Done).Any();
 
             bool Commit()
             {
                 if (readOnly || !Modified()) return true;
-                if (string.IsNullOrWhiteSpace(title.Text) && draft.Image==null && draft.Files==null)
+                if (string.IsNullOrWhiteSpace(title.Text) && draft.Photos.Length==0 && draft.Files==null)
                 {
                     Status("请填写标题，或保留一个附件。");
                     title.Focus();

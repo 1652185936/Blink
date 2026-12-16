@@ -532,6 +532,7 @@ namespace Blink
                 CheckMenus(Path.Combine(folder,"menus"));
                 CheckComposerScroll(Path.Combine(folder,"composer-scroll"));
                 CheckPicturePaste(Path.Combine(folder,"pictures"));
+                CheckMultiplePictures(Path.Combine(folder,"multi-pictures"));
                 CheckFilePaste(Path.Combine(folder,"file-paste"));
                 CheckMixedList(Path.Combine(folder,"mixed-list"));
                 CheckSettings(Path.Combine(folder,"settings"));

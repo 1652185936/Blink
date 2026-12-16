@@ -188,42 +188,70 @@ namespace Blink
             return button;
         }
 
-        Button PhotoButton(Entry item)
+        void AddDetailsChoice(ContextMenu menu,Entry item)
+        {
+            var photos=item.Photos;
+            var details=AddChoice(menu,item.Archived || IsTrashed(item) ? "查看详情" : "打开详情",()=>OpenDetails(item));
+            if (photos.Length==1) AddChoice(menu,"查看图片",()=>Preview(photos[0].Name));
+            else if (photos.Length>1) details.InputGestureText=photos.Length+" 张图片";
+        }
+
+        Button PhotoButton(PhotoRef photo,int number=0)
         {
             var image = new Image { MaxWidth=144, Height=54, Stretch=Stretch.Uniform };
             image.SizeChanged+=(s,e)=>image.Clip=new RectangleGeometry(new Rect(e.NewSize),5,5);
             RenderOptions.SetBitmapScalingMode(image,BitmapScalingMode.HighQuality);
-            FileIcons.Load(image,store.ImagePath(item.Image));
-            var button = new Button { Content=image, Tag="Photo",
+            FileIcons.Load(image,store.ImagePath(photo.Name));
+            var button = new Button { Tag="Photo",
                 VerticalAlignment=VerticalAlignment.Top, HorizontalAlignment=HorizontalAlignment.Left };
-            if (item.ImageOrigin == null)
+            if (number>0)
             {
-                AutomationProperties.SetName(button,"查看图片");
-                button.Click += (s,e) => Preview(item.Image);
+                // Reserve each slot before the asynchronous thumbnail arrives so rows don't jump.
+                button.Content=new Border { Width=62, Height=54, Background=Surface,
+                    CornerRadius=new CornerRadius(5), Child=image };
+                button.Padding=new Thickness(0);
+                button.Margin=new Thickness(0,0,6,6);
+            }
+            else button.Content=image;
+            void View() => Preview(photo.Name);
+            if (photo.Origin == null)
+            {
+                AutomationProperties.SetName(button,number>0 ? "查看第 "+number+" 张图片" : "查看图片");
+                button.Click += (s,e) => View();
+                if (number>0)
+                {
+                    button.ContextMenu=NewMenu();
+                    AddChoice(button.ContextMenu,"查看图片",View);
+                }
             }
             else
             {
-                var origin = new NoteReference(item.ImageOrigin,null);
+                var origin = new NoteReference(photo.Origin,null);
                 AutomationProperties.SetName(button,"在文件资源管理器中查看 "+origin.Label);
                 button.Click += (s,e) => OpenReference(origin);
                 var menu=ReferenceMenu(new[]{origin},true);
-                AddChoice(menu,"查看图片",()=>Preview(item.Image));
+                AddChoice(menu,"查看图片",View);
                 button.ContextMenu=menu;
             }
             return button;
         }
 
-        FrameworkElement RecordContent(Entry item,FrameworkElement caption,NoteReference[] links)
+        FrameworkElement RecordContent(Entry item,FrameworkElement caption,NoteReference[] links,PhotoRef[] photos)
         {
-            bool photo=!string.IsNullOrEmpty(item.Image);
-            if (!photo && caption!=null && links.Length==0 && item.Files==null) return caption;
+            if (photos.Length==0 && caption!=null && links.Length==0 && item.Files==null) return caption;
             var details = new StackPanel();
             if (caption!=null) details.Children.Add(caption);
-            if (photo)
+            if (photos.Length==1)
             {
-                var preview=PhotoButton(item);
+                var preview=PhotoButton(photos[0]);
                 if (caption!=null) preview.Margin=new Thickness(0,6,0,2);
                 details.Children.Add(preview);
+            }
+            else if (photos.Length>1)
+            {
+                var strip=new WrapPanel { Tag="Photos", Margin=new Thickness(0,caption==null ? 0 : 6,0,0) };
+                for (int i=0;i<photos.Length;i++) strip.Children.Add(PhotoButton(photos[i],i+1));
+                details.Children.Add(strip);
             }
             if (!IsTrashed(item))
                 foreach(var target in links)

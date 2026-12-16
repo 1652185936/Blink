@@ -228,8 +228,9 @@ namespace Blink
                 Data = Geometry.Parse("M5,9 L8,12 14,6"), Stroke = Ink("#151619"), StrokeThickness = 1.9
             });
             var links = ReferenceParser.Split(item.Text,out var raw);
-            if (raw.Length==0 && item.ImageOrigin!=null) raw=System.IO.Path.GetFileName(item.ImageOrigin);
-            bool photoOnly=raw.Length==0 && !string.IsNullOrEmpty(item.Image);
+            var photos=item.Photos;
+            if (raw.Length==0 && photos.Length==1 && photos[0].Origin!=null) raw=System.IO.Path.GetFileName(photos[0].Origin);
+            bool photoOnly=raw.Length==0 && photos.Length>0;
             bool primaryReference=raw.Length==0 && !photoOnly && (links.Length>0 || item.Files!=null);
             double offset=photoOnly ? 12 : primaryReference ? 0 : (BodySize-15)/2;
             var toggle = new Button { Content = circle, Width = 40, Height = 38,
@@ -264,7 +265,7 @@ namespace Blink
                 TextDecorations = item.Done ? TextDecorations.Strikethrough : null
             };
             if (raw.Length!=0) title.Children.Add(text);
-            var content = RecordContent(item,title.Children.Count>0 ? title : null,links);
+            var content = RecordContent(item,title.Children.Count>0 ? title : null,links,photos);
             var body = new DockPanel { Margin = new Thickness(41,0,1,0), LastChildFill = true };
             var actions=new StackPanel {Orientation=Orientation.Horizontal,VerticalAlignment=VerticalAlignment.Top,
                 Opacity=0, Margin=new Thickness(1,7+offset,0,0)};
@@ -331,11 +332,10 @@ namespace Blink
             var menu = NewMenu();
             Action<string,Action> add = (name, action) => AddChoice(menu,name,action);
             add(item.Important ? "取消重要" : "标为重要", () => ToggleImportant(item));
-            add("打开详情", () => OpenDetails(item));
+            AddDetailsChoice(menu,item);
             if(item.Steps.Count==0) add("智能拆分为子任务", () => SplitSteps(item));
             add("添加子任务", () => AddStep(item));
             add("安排日期", () => OpenDetails(item, schedule:true));
-            if (item.Image!=null) add("查看图片",()=>Preview(item.Image));
             add("复制文字", () => {
                 try { Clipboard.SetText(CopyText(item)); } catch (Exception) { Notice("剪贴板正忙，请重试。"); }
             });

@@ -118,8 +118,7 @@ namespace Blink
             button.Click += (s,e) => restore();
             DockPanel.SetDock(button,Dock.Right); line.Children.Add(button);
             AddChoice(menu,IsTrashed(item) && item.Archived ? "恢复到归档" : "恢复到清单",restore);
-            AddChoice(menu,"查看详情",()=>OpenDetails(item));
-            if (!string.IsNullOrEmpty(item.Image)) AddChoice(menu,"查看图片",()=>Preview(item.Image));
+            AddDetailsChoice(menu,item);
             AddChoice(menu,"复制文字",()=> {
                 try { Clipboard.SetText(CopyText(item)); } catch (Exception) { Notice("剪贴板正忙，请重试。"); }
             });
@@ -130,10 +129,11 @@ namespace Blink
             body.MouseLeftButtonUp+=(s,e)=>{e.Handled=true; OpenDetails(item);};
             var links=ReferenceParser.Split(item.Text,out var caption);
             if (IsTrashed(item)) caption=item.Text;
-            if (caption.Length==0 && item.ImageOrigin!=null) caption=System.IO.Path.GetFileName(item.ImageOrigin);
+            var photos=item.Photos;
+            if (caption.Length==0 && photos.Length==1 && photos[0].Origin!=null) caption=System.IO.Path.GetFileName(photos[0].Origin);
             var title=caption.Length==0 ? null : new TextBlock {Text=caption,TextWrapping=TextWrapping.Wrap,
                 FontSize=BodySize, Foreground=Light, LineHeight=BodySize+7};
-            body.Children.Add(RecordContent(item,title,links));
+            body.Children.Add(RecordContent(item,title,links,photos));
             var date = IsTrashed(item) ? item.DeletedUtc.Value.ToLocalTime().ToString("M月d日") + " 删除" : Label(DateOf(item));
             body.Children.Add(new TextBlock {Text=date+(item.Done?"  ·  已完成":""),
                 Foreground=Quiet,Margin=new Thickness(0,4,0,0),FontSize=12});

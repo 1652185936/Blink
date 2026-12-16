@@ -69,7 +69,8 @@ namespace Blink
             var storage=new LocalStore(folder);
             var clip=new DataObject();
             clip.SetImage(Mascot.Flight);
-            p=new Panel(storage,true,readClipboard:()=>clip);
+            var workArea=new Rect(-12100,-12100,1707,1010);
+            p=new Panel(storage,true,workArea:w=>workArea,readClipboard:()=>clip);
             p.Window.Show(); Flush();
             const string headline="确认周末摄影展的布展安排";
             const string notes="入口的两张海报放在左边，留出通往展厅的过道。\r\n\r\n和小林碰面后，先去前台领取工作证，再一起核对照片的顺序。";
@@ -83,6 +84,8 @@ namespace Blink
             WithDetails(()=>ClickTitle(Rows()[0]),win=>{
                 var title=Detail<TextBox>(win,"DetailTitle");
                 var body=Detail<TextBox>(win,"DetailBody");
+                Check(Math.Abs(win.ActualWidth-990)<1 && Math.Abs(win.ActualHeight-690)<1,
+                    "detail default matches the 1461 by 1011 visible frame at 150 percent");
                 Check(title.Text==headline && body.Text=="" && input.Text=="取快递时顺便买牛奶",
                     "clicked title becomes the detail heading, with a separate empty body");
                 body.Text=notes;
@@ -102,7 +105,12 @@ namespace Blink
             Check(item.Body==notes && item.Important && item.Time=="09:30" && item.Text==headline &&
                 input.Text==p.Book.Draft && input.Text=="取快递时顺便买牛奶" && p.Book.Items.Count==1 &&
                 Match<Button>(Rows()[0],"DetailBodyMark").Count()==1,"detail save retains the title, pending draft and row identity");
+            workArea=new Rect(-12100,-12100,792,544);
             WithDetails(()=>Click(Match<Button>(Rows()[0],"DetailBodyMark").Single()),win=>{
+                var save=Detail<Button>(win,"DetailSave");
+                Check(win.ActualWidth<=workArea.Width+1 && win.ActualHeight<=workArea.Height+1 &&
+                    save.TranslatePoint(new Point(save.ActualWidth,save.ActualHeight),win).Y<=win.ActualHeight,
+                    "detail default fits smaller work areas with save visible");
                 Detail<TextBox>(win,"DetailTitle").Text="没有提交";
                 Detail<TextBox>(win,"DetailBody").Clear();
                 DetailHit(win,"DetailToggle");

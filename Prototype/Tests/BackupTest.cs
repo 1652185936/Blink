@@ -30,25 +30,31 @@ namespace Blink
                 var pixels = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/w8AAwMCAO+aAiAAAAAASUVORK5CYII=");
                 var photo = source.AddImage(pixels);
                 var draft = source.AddImage(pixels);
+                var extra = new PhotoRef(source.AddImage(pixels), @"C:\Photos\second.jpg");
+                var draftOnly = source.AddImage(pixels);
+                var deletedOnly = source.AddImage(pixels);
                 source.AddImage(pixels); // Orphan files must not leak into a backup.
                 var first = new Entry { Text = "去图书馆 📚\r\n借书", Day = "2026-12-17", Time = "09:20", Image = photo, Important = true };
                 first.Body = "二楼靠窗\r\n[清单] <借阅>\n先还再借";
+                first.Photos = new[] { new PhotoRef(photo), extra };
                 first.Steps.Add(new SubTask { Text = "带借书卡", Done = true });
                 first.Files=new[]{@"D:\摄影\展览时间.pdf"};
                 var archived = new Entry { Text = "看展", Archived = true, Done = true };
                 var removed = new Entry { Text = "仅回收站", Body = "回收站详情", Image = photo, DeletedUtc = DateTime.UtcNow };
+                removed.Photos = new[] { new PhotoRef(photo), extra, new PhotoRef(deletedOnly) };
                 book.Items.AddRange(new[] { archived, first, removed });
                 book.Draft = "私人草稿";
                 book.DraftDay = "2026-12-20";
-                book.DraftImage = draft;
+                book.DraftPhotos = new[] { new PhotoRef(draft), extra, new PhotoRef(draftOnly) };
                 book.DraftFiles = new[]{@"C:\My Files\读书计划.docx"};
                 source.Save(book);
                 string zip = Path.Combine(root, "full.zip");
                 source.Backup(book, zip);
                 using (var file = File.OpenRead(zip))
                 using (var archive = new ZipArchive(file, ZipArchiveMode.Read))
-                    Check(archive.Entries.Count == 4 && archive.GetEntry(photo) != null && archive.GetEntry(draft) != null,
-                        "archive contains only referenced images, once each");
+                    Check(archive.Entries.Count == 7 && new[] { photo, draft, extra.Name, draftOnly, deletedOnly }
+                        .All(name => archive.GetEntry(name) != null),
+                        "archive includes all referenced photos from records, drafts and trash once each");
 
                 foreach (var ext in new[] { "md", "txt", "json" })
                 {
@@ -65,6 +71,9 @@ namespace Blink
                         "二楼靠窗" + Environment.NewLine + "    [清单] <借阅>";
                     Check(text.Contains(detail) && text.Contains("先还再借") && !text.Contains(removed.Body),
                         "multiline details exported without trash " + ext);
+                    Check(text.Contains(photo) && text.Contains(extra.Name) && text.Contains("second.jpg") &&
+                        !text.Contains(draftOnly) && !text.Contains(deletedOnly),
+                        "export all active photos and origins without private attachments " + ext);
                 }
                 Check(Fails(() => source.Export(book, Path.Combine(root, "from", "notebook.json"))) &&
                     Fails(() => source.Export(book, zip)) && source.Load().Items.Count == 3, "protect active notebook and file types");
@@ -76,8 +85,9 @@ namespace Blink
                 current.Width = 525;
                 current.Shortcut = "Ctrl+Alt+B";
                 current.Draft = "原草稿";
-                current.Items.Add(new Entry { Text = "原内容", Image = photo });
+                current.Items.Add(new Entry { Text = "原内容", Photos = new[] { new PhotoRef(photo), extra } });
                 File.WriteAllText(target.ImagePath(photo), "local image");
+                File.WriteAllText(target.ImagePath(extra.Name), "local second");
                 target.Save(current);
                 string before = File.ReadAllText(Path.Combine(folder, "notebook.json"));
                 string bad = Path.Combine(root, "bad.zip");
@@ -89,7 +99,7 @@ namespace Blink
                     {
                         if (test == "path") archive.CreateEntry("../../escape.txt");
                         else if (test == "duplicate") archive.CreateEntry("notebook.json");
-                        else if (test == "missing") archive.GetEntry(photo).Delete();
+                        else if (test == "missing") archive.GetEntry(extra.Name).Delete();
                         else using (var stream = archive.GetEntry(photo).Open()) stream.WriteByte(0);
                     }
                     Check(Fails(() => target.Restore(current, bad)) && !File.Exists(Path.Combine(root,"escape.txt")) &&
@@ -99,7 +109,7 @@ namespace Blink
                 var active = Path.Combine(folder, "notebook.json");
                 using (var held = File.OpenRead(active))
                     Check(Fails(() => target.Restore(current, zip)) && File.ReadAllText(active) == before &&
-                          Directory.GetFiles(folder, "*.png").Length == 1, "rollback if notebook replacement fails");
+                          Directory.GetFiles(folder, "*.png").Length == 2, "rollback if notebook replacement fails");
                 var restored = target.Restore(current, zip);
                 var loaded = target.Load();
                 var item = loaded.Items[1];
@@ -116,10 +126,18 @@ namespace Blink
                 Check(item.Image != photo && loaded.Items[2].Image == item.Image &&
                       File.ReadAllText(target.ImagePath(photo)) == "local image" &&
                       File.ReadAllBytes(target.ImagePath(item.Image)).SequenceEqual(pixels), "remap image collision");
+                var renamed = item.Photos[1];
+                Check(renamed.Name != extra.Name && renamed.Origin == extra.Origin &&
+                      loaded.Items[2].Photos[1].Equals(renamed) && loaded.DraftPhotos[1].Equals(renamed) &&
+                      loaded.DraftPhotos[2].Name == draftOnly && loaded.Items[2].Photos[2].Name == deletedOnly &&
+                      File.ReadAllText(target.ImagePath(extra.Name)) == "local second" &&
+                      File.ReadAllBytes(target.ImagePath(renamed.Name)).SequenceEqual(pixels),
+                      "remap every shared secondary photo without changing order or origin");
                 var snapshot = target.LastRestoreBackupPath;
                 var rolled = target.Restore(restored, snapshot);
                 Check(rolled.Items.Single().Text == "原内容" && rolled.Draft == "原草稿" &&
-                      rolled.Items[0].Image == photo && File.Exists(snapshot) && snapshot != target.LastRestoreBackupPath,
+                      rolled.Items[0].Image == photo && rolled.Items[0].Photos[1].Equals(extra) &&
+                      File.Exists(snapshot) && snapshot != target.LastRestoreBackupPath,
                       "rollback snapshot and identical image reuse");
 
                 byte[] saved = File.ReadAllBytes(zip);

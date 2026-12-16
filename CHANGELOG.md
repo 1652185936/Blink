@@ -1,8 +1,16 @@
 # 闪记 Blink 更新记录
 
+## 0.2.11 · 2026-12-16
+
+[Windows 安装包](https://github.com/1652185936/Blink/raw/refs/heads/main/Preview/Blink-Setup-0.2.11.msi) · [免安装版](https://github.com/1652185936/Blink/raw/refs/heads/main/Preview/Blink.exe)
+
+- 详情窗口默认放大到 990 × 690 DIP。小屏自动适配当前工作区，保留手动调节。
+- 同一条记录可连续粘贴截图、批量添加图片，也可以和普通文件一起粘贴。支持逐张查看和移除。
+- 原单图记录可以继续使用。草稿、备份与恢复保留多张图片及各自的来源。
+
 ## 0.2.10 · 2026-12-16
 
-[Windows 安装包](https://github.com/1652185936/Blink/raw/refs/heads/main/Preview/Blink-Setup-0.2.10.msi) · [免安装版](https://github.com/1652185936/Blink/raw/refs/heads/main/Preview/Blink.exe)
+[Windows 安装包](https://github.com/1652185936/Blink/raw/refs/tags/v0.2.10/Preview/Blink-Setup-0.2.10.msi) · [免安装版](https://github.com/1652185936/Blink/raw/refs/tags/v0.2.10/Preview/Blink.exe)
 
 - 发送图标换成带两道尾迹的纸飞机，输入文字或添加附件后亮起。
 - 修复 Windows 缩放时发送按钮右侧和底部被裁切的问题，保留原来的点击范围。

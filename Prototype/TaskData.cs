@@ -9,6 +9,57 @@ using System.Xml;
 namespace Blink
 {
     [DataContract]
+    internal sealed class PhotoRef : IEquatable<PhotoRef>
+    {
+        [DataMember(IsRequired = true)] public string Name { get; private set; }
+        [DataMember(EmitDefaultValue = false)] public string Origin { get; private set; }
+
+        public PhotoRef(string name, string origin = null) { Name = name; Origin = origin; }
+        public bool Equals(PhotoRef other) => other != null && Name == other.Name && Origin == other.Origin;
+        public override bool Equals(object obj) => Equals(obj as PhotoRef);
+        public override int GetHashCode() => (Name?.GetHashCode() ?? 0) ^ (Origin?.GetHashCode() ?? 0);
+    }
+
+    // One ordered list in memory. The first image retains its old JSON fields so single-image
+    // entries, drafts and backup manifests keep their existing format. Replace arrays on edit.
+    internal struct PhotoList
+    {
+        private PhotoRef[] photos;
+        internal PhotoRef[] All { get => photos ?? Array.Empty<PhotoRef>(); set => photos = value; }
+        private PhotoRef First => All.Length == 0 ? null : photos[0];
+        internal string Name { get => First?.Name; set => SetFirst(value, Origin); }
+        internal string Origin { get => First?.Origin; set => SetFirst(Name, value); }
+
+        private void SetFirst(string name, string origin)
+        {
+            if (string.IsNullOrEmpty(name) && origin == null && All.Length <= 1) { photos = null; return; }
+            var next = All.Length == 0 ? new PhotoRef[1] : (PhotoRef[])photos.Clone();
+            next[0] = new PhotoRef(name, origin);
+            photos = next;
+        }
+
+        // JSON fields can be read in any order, including the additional images first.
+        internal PhotoRef[] Rest
+        {
+            get
+            {
+                if (All.Length < 2) return null;
+                var rest = new PhotoRef[photos.Length - 1];
+                Array.Copy(photos, 1, rest, 0, rest.Length);
+                return rest;
+            }
+            set
+            {
+                if (value == null || value.Length == 0) return;
+                var next = new PhotoRef[value.Length + 1];
+                next[0] = First;
+                value.CopyTo(next, 1);
+                photos = next;
+            }
+        }
+    }
+
+    [DataContract]
     public sealed class SubTask
     {
         [DataMember] public string Text { get; set; }
@@ -32,15 +83,19 @@ namespace Blink
         [DataMember(EmitDefaultValue = false)] public bool Important { get; set; }
         [DataMember(EmitDefaultValue = false)] public bool Archived { get; set; }
         [DataMember(EmitDefaultValue = false)] public DateTime? DeletedUtc { get; set; }
-        [DataMember] public string Image { get; set; }
-        [DataMember(EmitDefaultValue = false)] public string ImageOrigin { get; set; }
+        private PhotoList photos;
+        internal PhotoRef[] Photos { get => photos.All; set => photos.All = value; }
+        [DataMember] public string Image { get => photos.Name; set => photos.Name = value; }
+        [DataMember(EmitDefaultValue = false)] public string ImageOrigin { get => photos.Origin; set => photos.Origin = value; }
+        [DataMember(EmitDefaultValue = false)] private PhotoRef[] ExtraImages { get => photos.Rest; set => photos.Rest = value; }
         [DataMember(EmitDefaultValue = false)] public string[] Files { get; set; }
         internal string TextWithPaths
         {
             get
             {
                 string result=Text ?? "";
-                if (ImageOrigin!=null) result+=(result.Length==0 ? "" : Environment.NewLine) + ImageOrigin;
+                foreach (var photo in Photos)
+                    if (photo.Origin!=null) result+=(result.Length==0 ? "" : Environment.NewLine) + photo.Origin;
                 if (Files!=null) result+=(result.Length==0 ? "" : Environment.NewLine) + string.Join(Environment.NewLine,Files);
                 return result;
             }
@@ -53,7 +108,7 @@ namespace Blink
         {
             var copy=(Entry)MemberwiseClone();
             copy.Steps=Steps.ConvertAll(step=>new SubTask { Text=step.Text, Done=step.Done });
-            return copy; // Files is replaced on change, never edited in place.
+            return copy; // Files and Photos are replaced on change, never edited in place.
         }
     }
 
@@ -62,8 +117,11 @@ namespace Blink
     {
         [DataMember(IsRequired = true)] public List<Entry> Items { get; set; } = new List<Entry>();
         [DataMember] public string Draft { get; set; } = "";
-        [DataMember] public string DraftImage { get; set; }
-        [DataMember(EmitDefaultValue = false)] public string DraftImageOrigin { get; set; }
+        private PhotoList draftPhotos;
+        internal PhotoRef[] DraftPhotos { get => draftPhotos.All; set => draftPhotos.All = value; }
+        [DataMember] public string DraftImage { get => draftPhotos.Name; set => draftPhotos.Name = value; }
+        [DataMember(EmitDefaultValue = false)] public string DraftImageOrigin { get => draftPhotos.Origin; set => draftPhotos.Origin = value; }
+        [DataMember(EmitDefaultValue = false)] private PhotoRef[] DraftExtraImages { get => draftPhotos.Rest; set => draftPhotos.Rest = value; }
         [DataMember(EmitDefaultValue = false)] public string[] DraftFiles { get; set; }
         [DataMember] public string DraftDay { get; set; }
         [DataMember] public bool Pinned { get; set; }
@@ -162,10 +220,15 @@ namespace Blink
             return name;
         }
 
-        static void ValidatePaths(string origin, string[] files)
+        private void ValidateAttachments(PhotoRef[] photos, string[] files)
         {
-            if (origin != null && !ReferenceParser.IsDrivePath(origin) ||
-                files != null && (files.Length == 0 || Array.Exists(files,p=>!ReferenceParser.IsDrivePath(p))))
+            foreach (var photo in photos)
+            {
+                if (photo == null || (photo.Origin != null && !ReferenceParser.IsDrivePath(photo.Origin)))
+                    throw new InvalidDataException("图片引用无效。");
+                ImagePath(photo.Name);
+            }
+            if (files != null && (files.Length == 0 || Array.Exists(files,p=>!ReferenceParser.IsDrivePath(p))))
                 throw new InvalidDataException("文件路径无效。");
         }
 
@@ -176,15 +239,13 @@ namespace Blink
                 || (book.ManualHeight.HasValue && (!(book.ManualHeight > 0) || double.IsInfinity(book.ManualHeight.Value)))
                 || double.IsInfinity(book.Left) || double.IsInfinity(book.Top))
                 throw new InvalidDataException("待办文件结构无效。");
-            if (!string.IsNullOrEmpty(book.DraftImage)) ImagePath(book.DraftImage);
-            ValidatePaths(book.DraftImageOrigin,book.DraftFiles);
+            ValidateAttachments(book.DraftPhotos,book.DraftFiles);
             var ids = new HashSet<string>(StringComparer.Ordinal);
             foreach (Entry item in book.Items)
             {
                 if (item == null || string.IsNullOrWhiteSpace(item.Id) || !ids.Add(item.Id))
                     throw new InvalidDataException("待办条目无效。");
-                if (!string.IsNullOrEmpty(item.Image)) ImagePath(item.Image);
-                ValidatePaths(item.ImageOrigin,item.Files);
+                ValidateAttachments(item.Photos,item.Files);
             }
         }
 

@@ -38,8 +38,8 @@ namespace Blink
 
         private static IEnumerable<string> Images(Notebook book)
         {
-            return book.Items.Select(i => i.Image).Concat(new[] { book.DraftImage })
-                .Where(i => !string.IsNullOrEmpty(i)).Distinct(StringComparer.OrdinalIgnoreCase);
+            return book.Items.SelectMany(i => i.Photos).Concat(book.DraftPhotos)
+                .Select(photo => photo.Name).Distinct(StringComparer.OrdinalIgnoreCase);
         }
 
         // Check each payload independently, including the JSON and images in the recycle bin.
@@ -146,8 +146,7 @@ namespace Blink
                 next.Items = incoming.Items;
                 next.Draft = incoming.Draft;
                 next.DraftDay = incoming.DraftDay;
-                next.DraftImage = incoming.DraftImage;
-                next.DraftImageOrigin = incoming.DraftImageOrigin;
+                next.DraftPhotos = incoming.DraftPhotos;
                 next.DraftFiles = incoming.DraftFiles;
 
                 Directory.CreateDirectory(BackupDirectory);
@@ -158,6 +157,7 @@ namespace Blink
                 LastRestoreBackupPath = snapshot;
 
                 // Keep old files intact for undo. Reuse identical images, remap collisions.
+                var renames = new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
                 foreach (var pair in images)
                 {
                     var name = pair.Key;
@@ -169,12 +169,17 @@ namespace Blink
                             if (BitConverter.ToString(sha.ComputeHash(existing)).Replace("-", "") == pair.Value) continue;
                         var replacement = Guid.NewGuid().ToString("N") + ".png";
                         target = ImagePath(replacement);
-                        foreach (var item in next.Items)
-                            if (string.Equals(item.Image, name, StringComparison.OrdinalIgnoreCase)) item.Image = replacement;
-                        if (string.Equals(next.DraftImage, name, StringComparison.OrdinalIgnoreCase)) next.DraftImage = replacement;
+                        renames.Add(name,replacement);
                     }
                     File.Move(Path.Combine(stage, name), target);
                     added.Add(target);
+                }
+                if (renames.Count > 0)
+                {
+                    PhotoRef Rename(PhotoRef photo) => renames.TryGetValue(photo.Name,out var name)
+                        ? new PhotoRef(name,photo.Origin) : photo;
+                    foreach (var item in next.Items) item.Photos = item.Photos.Select(Rename).ToArray();
+                    next.DraftPhotos = next.DraftPhotos.Select(Rename).ToArray();
                 }
                 Save(next);
                 return next;
@@ -218,7 +223,7 @@ namespace Blink
                         string info = (item.Important ? "★ " : "") + (item.Archived ? "【已归档】" : "") +
                             (string.IsNullOrEmpty(item.Day) ? "" : item.Day + " ") +
                             (string.IsNullOrEmpty(item.Time) ? "" : item.Time + " ");
-                        string image = string.IsNullOrEmpty(item.Image) ? "" : " 【图片 " + item.Image + "】";
+                        string image = string.Concat(item.Photos.Select(photo => " 【图片 " + photo.Name + "】"));
                         string details = item.Body.Length == 0 ? "" : Environment.NewLine + item.Body;
                         WriteLine(writer, md, "", item.Done, info + item.TextWithPaths + image + details);
                         foreach (var step in item.Steps)
