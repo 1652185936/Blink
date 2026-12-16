@@ -54,7 +54,6 @@ namespace Blink
             if (!Book.Items.Contains(item) || DateOf(item)==day.Date) return;
             string old = item.Day;
             item.Day = DayKey(day);
-            if (editing==item) { selected = day; explicitDate = true; AssignLabel(); }
             Changed();
             if (Save()) OfferDateUndo(item,old,item.Time);
             RefreshList(false,item); FocusInput();
@@ -79,13 +78,15 @@ namespace Blink
             row.Children.Add(marker);
             Point? down = null;
             text.MouseLeftButtonDown += (s,e) => {
-                down=e.GetPosition(text); text.CaptureMouse(); e.Handled=true;
+                down=e.GetPosition(text);
+                if (desktop!=null) text.CaptureMouse();
+                e.Handled=true;
             };
             text.LostMouseCapture += (s,e) => down=null;
             text.MouseLeftButtonUp += (s,e) => {
-                bool click = down.HasValue || e.MouseDevice.LeftButton == MouseButtonState.Released;
+                bool click = down.HasValue;
                 down=null; text.ReleaseMouseCapture();
-                if (click) BeginEdit(item);
+                if (click) OpenDetails(item);
                 e.Handled=true;
             };
             text.MouseMove += (s,e) => {

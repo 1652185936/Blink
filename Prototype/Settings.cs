@@ -21,6 +21,7 @@ namespace Blink
 
         private void OpenSettings()
         {
+            if (detailWindow!=null) { detailWindow.Activate(); return; }
             if (settingsWindow!=null) { settingsWindow.Activate(); return; }
             FinishStep(true);
             var window = CreateSettings();

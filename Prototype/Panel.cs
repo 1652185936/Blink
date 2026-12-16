@@ -22,7 +22,6 @@ namespace Blink
         private readonly DispatcherTimer draftTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(380) };
         private Desktop desktop;
         private readonly Func<Window,Rect> workArea;
-        private Entry editing;
         private string attachment, imageOrigin;
         // Replace the array on each change so cancelling an edit leaves the record intact.
         private string[] attachedFiles;
@@ -82,17 +81,10 @@ namespace Blink
                 if (!string.IsNullOrEmpty(store.Warning)) Notice(store.Warning);
             };
             Window.Closing += (s,e) => {
+                if (detailWindow != null) { e.Cancel = true; detailWindow.Activate(); return; }
                 leaveDelay.Stop();
                 StopSlide();
                 FinishStep(true);
-                if (editing != null && (input.Text != editing.Text || attachment != editing.Image ||
-                    attachedFiles != editing.Files || selected != DateOf(editing) || clearTime))
-                {
-                    var choice = DuringInteraction(() => MessageBox.Show(Window, "要保存对这条待办的修改吗？", "退出闪记",
-                        MessageBoxButton.YesNoCancel, MessageBoxImage.Question));
-                    if (choice == MessageBoxResult.Cancel) { e.Cancel = true; Window.Dispatcher.BeginInvoke(new Action(Summon)); return; }
-                    if (choice == MessageBoxResult.Yes) { Submit(); if (editing != null) { e.Cancel = true; return; } }
-                }
                 Remember();
                 if (!Save()) { e.Cancel = true; Summon(); }
             };
@@ -120,7 +112,6 @@ namespace Blink
                 Window.Topmost = Book.Pinned = !Book.Pinned;
                 DrawPin(); Changed(); Save(); FocusInput();
             });
-            Click("CancelEdit", () => { SetEditor(null); RefreshList(false); });
             Click("Submit", Submit);
             Click("RemoveImage", () => SetImage(null));
             Get<Image>("Thumbnail").MouseLeftButtonUp += (s,e) => Preview(attachment);
@@ -141,7 +132,7 @@ namespace Blink
                 Show("SearchHint", query.Text.Length == 0); RefreshList(true);
             };
             draftTimer.Tick += (s,e) => Save();
-            SetEditor(null);
+            LoadDraft();
             DrawPin();
             RefreshList(true);
         }
@@ -189,12 +180,11 @@ namespace Blink
             var mods = Keyboard.Modifiers;
             if (e.Key == Key.Escape) {
                 if (query.IsVisible) Search(false);
-                else if (editing != null) { SetEditor(null); RefreshList(false); }
                 else if (calendarOpen) CalendarMode(false);
                 else if (shelf != Shelf.Inbox) OpenShelf(Shelf.Inbox);
                 else return;
             }
-            else if (e.Key == Key.Up && mods == ModifierKeys.None && editing == null &&
+            else if (e.Key == Key.Up && mods == ModifierKeys.None &&
                      (input.IsKeyboardFocusWithin || e.OriginalSource == input) &&
                      input.Text.Length == 0 && !HasAttachments)
             {
@@ -202,7 +192,7 @@ namespace Blink
                 {
                     var previous = ShelfItems(shelf).Where(t=>!t.Archived && !IsTrashed(t) && (!calendarOpen || DateOf(t)==selected))
                         .OrderByDescending(t=>t.CreatedUtc).FirstOrDefault();
-                    if (previous != null) { Search(false); BeginEdit(previous); RefreshList(false, previous); }
+                    if (previous != null) OpenDetails(previous, focusTitle:true);
                 }
             }
             else if (mods == ModifierKeys.Control && e.Key == Key.F) Search(true);
@@ -235,6 +225,7 @@ namespace Blink
 
         internal void Summon()
         {
+            if (detailWindow != null) { detailWindow.Activate(); return; }
             if (settingsWindow != null) { settingsWindow.Activate(); return; }
             StopEdge();
             RefreshToday();
@@ -290,25 +281,17 @@ namespace Blink
             }
         }
 
-        private void SetEditor(Entry item)
+        private void LoadDraft()
         {
             changing = true;
-            editing = item;
             inferred = null; ignoreSchedule = false; explicitDate = false;
-            originalMatch = item == null ? null : ScheduleParser.Parse(item.Text,DateTime.Now)?.Source;
-            clearTime = false;
-            AutomationProperties.SetName(Btn("Submit"), item == null ? "发送" : "保存修改");
-            Get<System.Windows.Shapes.Path>("Arrow").Data = Geometry.Parse(item == null
-                ? "M2,8 L8,2 14,8 M8,2 L8,16" : "M1,8 L6,13 15,3");
-            if (item != null) selected = DateOf(item);
-            else if (Book.DraftDay != null || !calendarOpen) selected = ParseDay(Book.DraftDay, DateTime.Today);
+            if (Book.DraftDay != null || !calendarOpen) selected = ParseDay(Book.DraftDay, DateTime.Today);
             AssignLabel();
-            Show("Editing", item != null);
-            input.Text = item == null ? Book.Draft : item.Text;
+            input.Text = Book.Draft;
             input.CaretIndex = input.Text.Length;
             input.IsUndoEnabled = false; input.IsUndoEnabled = true;
-            SetFiles(item == null ? Book.DraftFiles : item.Files);
-            SetImage(item == null ? Book.DraftImage : item.Image, item == null ? Book.DraftImageOrigin : item.ImageOrigin);
+            SetFiles(Book.DraftFiles);
+            SetImage(Book.DraftImage,Book.DraftImageOrigin);
             changing = false;
             ComposerChanged();
             UpdateDraftDay();
@@ -324,7 +307,7 @@ namespace Blink
             Btn("Submit").IsEnabled = enabled;
             Get<System.Windows.Shapes.Ellipse>("SendCircle").Fill = enabled ? Highlight : IdleButton;
             if (!changing) CheckSchedule();
-            if (!changing && editing == null && (Book.Draft != input.Text || Book.DraftImage != attachment ||
+            if (!changing && (Book.Draft != input.Text || Book.DraftImage != attachment ||
                 Book.DraftFiles != attachedFiles))
             {
                 Book.Draft = input.Text; Book.DraftImage = attachment; Book.DraftImageOrigin = imageOrigin;
@@ -336,26 +319,20 @@ namespace Blink
         {
             string text = input.Text.Trim();
             if (EmptyComposer) { FocusInput(); return; }
-            var item = editing ?? new Entry();
             var chosen = ScheduledDay();
             string manual = DayKey(selected);
-            string oldTime = clearTime ? null : item.Time;
             string recognized = inferred?.Source;
-            item.Text = text; item.Image = attachment; item.Day = DayKey(chosen);
-            item.Files = attachedFiles; item.ImageOrigin = imageOrigin;
-            item.Time = inferred?.Time ?? oldTime;
+            var item = new Entry { Text=text, Image=attachment, Day=DayKey(chosen),
+                Files=attachedFiles, ImageOrigin=imageOrigin, Time=inferred?.Time };
             if (calendarOpen) selected = chosen;
-            if (editing == null)
-            {
-                shelf = Shelf.Inbox;
-                Book.Items.Add(item);
-                Book.Draft = ""; Book.DraftImage = null; Book.DraftDay = null;
-                Book.DraftFiles = null; Book.DraftImageOrigin = null;
-            }
-            SetEditor(null); Search(false);
+            shelf = Shelf.Inbox;
+            Book.Items.Add(item);
+            Book.Draft = ""; Book.DraftImage = null; Book.DraftDay = null;
+            Book.DraftFiles = null; Book.DraftImageOrigin = null;
+            LoadDraft(); Search(false);
             Changed(); Save(); RefreshList(false, item); FocusInput();
-            if (!dirty && recognized != null && (item.Day != manual || item.Time != oldTime))
-                OfferDateUndo(item,manual,oldTime);
+            if (!dirty && recognized != null && (item.Day != manual || item.Time != null))
+                OfferDateUndo(item,manual,null);
         }
 
         public void Dispose()

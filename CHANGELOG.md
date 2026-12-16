@@ -1,8 +1,16 @@
 # 闪记 Blink 更新记录
 
+## 0.2.9 · 2026-12-16
+
+[Windows 安装包](https://github.com/1652185936/Blink/raw/refs/heads/main/Preview/Blink-Setup-0.2.9.msi) · [免安装版](https://github.com/1652185936/Blink/raw/refs/heads/main/Preview/Blink.exe)
+
+- 点标题打开独立详情窗。底部输入的整段文字作为标题，打开详情时保留正在写的新待办和当前搜索。
+- 在详情里改标题、补正文、调整日期和时间、标星、勾选子任务或管理附件。按 Ctrl + S 保存，Esc 取消。
+- 已有记录保留原文。正文参与搜索、复制、备份和导出。归档和回收站也可查看详情。
+
 ## 0.2.8 · 2026-12-16
 
-[Windows 安装包](https://github.com/1652185936/Blink/raw/refs/heads/main/Preview/Blink-Setup-0.2.8.msi) · [免安装版](https://github.com/1652185936/Blink/raw/refs/heads/main/Preview/Blink.exe)
+[Windows 安装包](https://github.com/1652185936/Blink/raw/refs/tags/v0.2.8/Preview/Blink-Setup-0.2.8.msi) · [免安装版](https://github.com/1652185936/Blink/raw/refs/tags/v0.2.8/Preview/Blink.exe)
 
 - 写下第一条记录后，眨眨会来到左上角。点头像和点「闪记」都能切换清单。跨天记录里，「今天」分隔线的末端多了一颗小橡果。
 - 勾完一项，眨眨身边的星光会亮一下。全部勾完后换成滑翔姿势，重新打开待办就恢复眨眼头像。

@@ -135,7 +135,7 @@ namespace Blink
             if (!changing) { ComposerChanged(); FocusInput(); }
         }
 
-        Button ReferenceButton(NoteReference target,bool secondary,bool done,FrameworkElement column=null)
+        Button ReferenceButton(NoteReference target,bool secondary,bool done,FrameworkElement column=null,Action<string> report=null)
         {
             bool web = target.Web != null;
             var line = new DockPanel();
@@ -183,8 +183,8 @@ namespace Blink
             AutomationProperties.SetName(button,(web ? "打开网页 " : "在文件资源管理器中查看 ")+target.Text);
             button.MouseEnter += (s,e) => label.Foreground = Accent;
             button.MouseLeave += (s,e) => label.Foreground = color;
-            button.Click += (s,e) => OpenReference(target);
-            button.ContextMenu = ReferenceMenu(new[]{target},true);
+            button.Click += (s,e) => OpenReference(target,report);
+            button.ContextMenu = ReferenceMenu(new[]{target},true,report);
             return button;
         }
 
@@ -234,16 +234,19 @@ namespace Blink
             return details;
         }
 
-        internal ContextMenu ReferenceMenu(NoteReference[] targets, bool copy)
+        internal ContextMenu ReferenceMenu(NoteReference[] targets, bool copy, Action<string> report=null)
         {
             var menu = NewMenu();
             foreach (var target in targets)
             {
                 string verb = copy ? "复制" : target.Web != null ? "打开" : "查看";
                 var option = AddChoice(menu, verb + "  " + target.Text, () => {
-                    if (!copy) { OpenReference(target); return; }
+                    if (!copy) { OpenReference(target,report); return; }
                     try { Clipboard.SetText(target.Text); }
-                    catch (System.Runtime.InteropServices.ExternalException) { Notice("剪贴板正忙，请重试。"); }
+                    catch (System.Runtime.InteropServices.ExternalException) {
+                        const string message="剪贴板正忙，请重试。";
+                        if (report!=null) report(message); else Notice(message);
+                    }
                 });
                 option.Header = new TextBlock { Text = verb + "  " + target.Text, MaxWidth = 300,
                     TextTrimming = TextTrimming.CharacterEllipsis };
@@ -253,8 +256,9 @@ namespace Blink
 
         internal Action<ProcessStartInfo> LaunchReference = info=>Process.Start(info)?.Dispose();
 
-        void OpenReference(NoteReference target)
+        void OpenReference(NoteReference target, Action<string> report=null)
         {
+            if (report==null) report=message=>Notice(message);
             try
             {
                 bool folder = false;
@@ -262,11 +266,11 @@ namespace Blink
                 {
                     if (new DriveInfo(target.Text.Substring(0, 1)).DriveType == DriveType.Network)
                     {
-                        Notice("仅支持本机路径。");
+                        report("仅支持本机路径。");
                         return;
                     }
                     folder = Directory.Exists(target.Text);
-                    if (!folder && !File.Exists(target.Text)) { Notice("找不到这个文件或文件夹。"); return; }
+                    if (!folder && !File.Exists(target.Text)) { report("找不到这个文件或文件夹。"); return; }
                 }
                 LaunchReference(target.StartInfo(folder));
             }
@@ -274,7 +278,7 @@ namespace Blink
                 ex is ArgumentException || ex is InvalidOperationException || ex is NotSupportedException ||
                 ex is System.ComponentModel.Win32Exception)
             {
-                Notice(target.Web != null ? "无法打开网页，请检查默认浏览器。" : "无法打开该路径，请检查文件位置。");
+                report(target.Web != null ? "无法打开网页，请检查默认浏览器。" : "无法打开该路径，请检查文件位置。");
             }
         }
     }

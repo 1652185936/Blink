@@ -219,7 +219,8 @@ namespace Blink
                             (string.IsNullOrEmpty(item.Day) ? "" : item.Day + " ") +
                             (string.IsNullOrEmpty(item.Time) ? "" : item.Time + " ");
                         string image = string.IsNullOrEmpty(item.Image) ? "" : " 【图片 " + item.Image + "】";
-                        WriteLine(writer, md, "", item.Done, info + item.TextWithPaths + image);
+                        string details = item.Body.Length == 0 ? "" : Environment.NewLine + item.Body;
+                        WriteLine(writer, md, "", item.Done, info + item.TextWithPaths + image + details);
                         foreach (var step in item.Steps)
                             WriteLine(writer, md, "  ", step.Done, step.Text);
                     }

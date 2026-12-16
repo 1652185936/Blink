@@ -2,7 +2,7 @@
 
 一个用键盘就能随手记事的 Windows 桌面小窗。按 `Ctrl + Alt + Space` 唤起，直接打字，按 `Enter` 追加到清单。勾选后记录留在原位，想换顺序就拖动。
 
-**[下载 Windows 安装包 0.2.8](https://github.com/1652185936/Blink/raw/refs/heads/main/Preview/Blink-Setup-0.2.8.msi)** · [免安装版 Blink.exe](https://github.com/1652185936/Blink/raw/refs/heads/main/Preview/Blink.exe) · [更新记录](CHANGELOG.md) · [操作说明](PRODUCT.md)
+**[下载 Windows 安装包 0.2.9](https://github.com/1652185936/Blink/raw/refs/heads/main/Preview/Blink-Setup-0.2.9.msi)** · [免安装版 Blink.exe](https://github.com/1652185936/Blink/raw/refs/heads/main/Preview/Blink.exe) · [更新记录](CHANGELOG.md) · [操作说明](PRODUCT.md)
 
 <p>
   <img src="Preview/desktop.png" alt="闪记清单与底部输入框" width="45%" align="top">
@@ -19,7 +19,8 @@
 | 连续记录 | `Enter` 发送，`Shift + Enter` 换行 |
 | 附图 | 在输入框按 `Ctrl + V` 粘贴截图或复制的单张图片，也可右键选择「从文件选图…」 |
 | 记住文件位置 | 在资源管理器里复制文件或文件夹，回到闪记粘贴。点击文件名定位到原文件，点击文件夹进入该目录 |
-| 改上一条 | 输入框为空时按 `↑`，编辑后按 `Enter` 保存 |
+| 查看和补充 | 点记录标题打开[详情窗](Preview/details.png)，可改标题、写正文、改期或粘贴附件。按 `Ctrl + S` 保存，`Esc` 取消 |
+| 改上一条 | 输入框为空时按 `↑` 打开最近一条的详情，改完标题按 `Enter` 保存 |
 | 找记录 | `Ctrl + F` 搜索，`Ctrl + D` 查看日历 |
 | 整理 | 右键记录标为重要、归档或放入回收站。点击左上角「闪记」切换清单 |
 | 自定义 | 点击右上角齿轮或按 `Ctrl + ,`，可修改唤起快捷键、主题、字号、贴边和发送方式 |

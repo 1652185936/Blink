@@ -56,10 +56,12 @@ namespace Blink
             ToggleFirst();
             Check(Displayed().SequenceEqual(order) && Labels().Length==2,"date labels keep the order on completion");
             ToggleFirst();
-            Click(Match<Button>(Rows()[1],"ArrangeDate").Single());
-            Check(Get<StackPanel>("Dates").IsVisible && Labels().Length==0 && Get<TextBox>("Input").Text==order[1].Text,
-                "date shortcut opens the intended record without repeating calendar labels");
-            Press(Key.Escape);Press(Key.Escape);
+            WithDetails(()=>Click(Match<Button>(Rows()[1],"ArrangeDate").Single()),win=>{
+                Check(p.DetailSchedulePopup?.IsOpen==true && Detail<TextBox>(win,"DetailTitle").Text==order[1].Text &&
+                    Get<TextBox>("Input").Text.Length==0,"date shortcut opens details without changing the draft");
+                Click(Match<Button>(p.DetailSchedulePopup.Child,"CancelDetailDate").Single());
+                DetailHit(win,"DetailCancel");
+            });
             Hit("Find"); Get<TextBox>("Query").Text="相册";Flush();
             Check(Labels().Length==0 && Rows().Length==1,"today-only results need no date heading");
             Hit("CloseSearch");

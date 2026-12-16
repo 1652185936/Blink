@@ -22,7 +22,7 @@ if($Test) {
     $exe = Join-Path $dest 'Blink.exe'
     $flags = '/target:winexe','/main:Blink.Program'
 }
-& $compiler /nologo /noconfig /nostdlib+ /langversion:7.3 /codepage:65001 /optimize+ /utf8output @flags "/out:$exe" "/resource:$PSScriptRoot\Panel.xaml,Panel.xaml" "/resource:$PSScriptRoot\Blink.ico,Blink.ico" "/resource:$PSScriptRoot\Zhazha-face.png,Zhazha-face.png" "/win32icon:$PSScriptRoot\Blink.ico" @refs @code
+& $compiler /nologo /noconfig /nostdlib+ /langversion:7.3 /codepage:65001 /optimize+ /utf8output @flags "/out:$exe" "/resource:$PSScriptRoot\Panel.xaml,Panel.xaml" "/resource:$PSScriptRoot\Details.xaml,Details.xaml" "/resource:$PSScriptRoot\Blink.ico,Blink.ico" "/resource:$PSScriptRoot\Zhazha-face.png,Zhazha-face.png" "/win32icon:$PSScriptRoot\Blink.ico" @refs @code
 if ($LASTEXITCODE -ne 0) { throw 'Compilation failed' }
 if($Test) {
     & $exe $dest

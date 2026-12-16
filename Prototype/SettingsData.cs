@@ -57,7 +57,7 @@ namespace Blink
 
         private bool ReadyForCopy()
         {
-            if (editing!=null) {Status("请先保存或取消正在编辑的记录。",true);return false;}
+            if (detailWindow!=null) {Status("请先关闭记录详情。",true);return false;}
             FinishStep(true);
             if (Save()) return true;
             Status("请先解决当前的保存错误。",true); return false;
@@ -101,7 +101,7 @@ namespace Blink
             draftTimer.Stop(); undoTimer.Stop(); messageAction=null; Show("Banner",false);
             expanded.Clear();
             if (calendarOpen) CalendarMode(false);
-            SetEditor(null);
+            LoadDraft();
             OpenShelf(Shelf.Inbox);
         }
 

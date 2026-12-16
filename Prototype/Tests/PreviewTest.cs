@@ -311,15 +311,18 @@ namespace Blink
             Check(two>h && two<435 && Math.Abs(bottom-p.Window.Top-two)<3,"small list grows upward");
             Capture("work");
             var a=p.Book.Items[0]; var b=p.Book.Items[1];
-            Press(Key.Up);
-            Check(input.Text==b.Text && Get<DockPanel>("Editing").IsVisible,"up recalls last entry");
-            Press(Key.Escape);
-            Check(p.Window.IsVisible && !Get<DockPanel>("Editing").IsVisible && input.Text=="","escape cancels edit");
-            Press(Key.Up);
-            Enter(b.Text+"。");
+            WithDetails(()=>Press(Key.Up),win=>{
+                Check(Detail<TextBox>(win,"DetailTitle").Text==b.Text && input.Text=="","up recalls last title in details");
+                DetailKey(win,Key.Escape);
+            });
+            Check(p.Window.IsVisible && input.Text=="","escape cancels detail edit");
+            WithDetails(()=>Press(Key.Up),win=>{
+                Detail<TextBox>(win,"DetailTitle").Text=b.Text+"。";
+                DetailKey(win,Key.Enter);
+            });
             Check(p.Book.Items.Count==2 && b.Text.EndsWith("。"),"up edit saves in place");
             input.Text="已有文字"; Press(Key.Up);
-            Check(!Get<DockPanel>("Editing").IsVisible && input.Text=="已有文字","up protects current draft");
+            Check(p.Window.OwnedWindows.Count==0 && input.Text=="已有文字","up protects current draft");
             input.Clear();
             p.SplitSteps(b); Flush();
             Check(b.Steps.Count==3 && p.Window.Height>two,"split and expand three steps");
@@ -482,12 +485,13 @@ namespace Blink
                 Enter("顺路买一袋咖啡豆");
                 Get<TextBox>("Input").Text="未发的草稿";
                 string draftDay = p.Book.DraftDay;
-                var row=Rows().Last();
-                var title=(Border)((DockPanel)row.Children[1]).Children.Cast<UIElement>().Last();
-                title.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice,Environment.TickCount,MouseButton.Left) { RoutedEvent=UIElement.MouseLeftButtonUpEvent });
-                Check(Get<DockPanel>("Editing").IsVisible,"edit a task");
-                Click(DateButton(target.AddDays(1)));
-                Hit("Submit");
+                WithDetails(()=>ClickTitle(Rows().Last()),win=>{
+                    Check(Detail<TextBox>(win,"DetailTitle").Text=="顺路买一袋咖啡豆" &&
+                        Get<TextBox>("Input").Text=="未发的草稿","details leave the calendar draft in place");
+                    DetailHit(win,"DetailDate");
+                    PickDetailDay(target.AddDays(1));
+                    DetailHit(win,"DetailSave");
+                });
                 Check(p.Book.Items.Last().Day==target.AddDays(1).ToString("yyyy-MM-dd") && p.Book.DraftDay==draftDay && Get<TextBox>("Input").Text=="未发的草稿","reschedule without overwriting draft");
                 Get<TextBox>("Input").Clear();
                 Press(Key.Escape);
@@ -523,6 +527,7 @@ namespace Blink
                 Check(Displayed().Select(x=>x.Text.Substring(0,2)).SequenceEqual(new[]{"1.","2."}),"numbered items remain in send order in search");
                 p.Window.Close(); p.Dispose();
                 CheckFeatures(folder);
+                CheckDetails(Path.Combine(folder,"details"));
                 CheckLibrary(Path.Combine(folder,"library"));
                 CheckMenus(Path.Combine(folder,"menus"));
                 CheckComposerScroll(Path.Combine(folder,"composer-scroll"));

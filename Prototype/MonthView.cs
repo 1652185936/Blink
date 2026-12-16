@@ -16,6 +16,7 @@ namespace Blink
 
         internal Action<Entry, DateTime> Dropped { get; set; }
         internal Action<Entry, DateTime> HoverDay { get; set; }
+        internal Action<DateTime> Browse { get; set; }
 
         internal MonthView(Action<DateTime> select)
         {
@@ -97,7 +98,8 @@ namespace Blink
             };
         }
 
-        internal void Render(DateTime selected, Func<DateTime, int> pending, Func<DateTime, int> total)
+        internal void Render(DateTime selected, Func<DateTime, int> pending, Func<DateTime, int> total,
+            DateTime? markedDay = null)
         {
             Children.Clear();
             selected = selected.Date;
@@ -111,8 +113,8 @@ namespace Blink
             var home = HeaderButton(Label("今天", 12, Ink), 46, "回到今天", () => select(DateTime.Today), Surface);
             home.Margin = new Thickness(0, 0, 6, 0);
             nav.Children.Add(home);
-            var prev = HeaderButton(Chevron(false), 31, "上个月", () => select(selected.AddMonths(-1)));
-            var next = HeaderButton(Chevron(true), 31, "下个月", () => select(selected.AddMonths(1)));
+            var prev = HeaderButton(Chevron(false), 31, "上个月", () => (Browse ?? select)(selected.AddMonths(-1)));
+            var next = HeaderButton(Chevron(true), 31, "下个月", () => (Browse ?? select)(selected.AddMonths(1)));
             if (first == DateTime.MinValue) prev.Visibility = Visibility.Hidden;
             if (first.Year == 9999 && first.Month == 12) next.Visibility = Visibility.Hidden;
             nav.Children.Add(prev);
@@ -136,16 +138,16 @@ namespace Blink
                     continue;
                 }
                 DateTime date = first.AddDays(i - start);
-                days.Children.Add(DayButton(date, selected, today, pending(date), total(date)));
+                days.Children.Add(DayButton(date, selected.Month, date == (markedDay ?? selected).Date, today,
+                    pending(date), total(date)));
             }
             Children.Add(days);
         }
 
-        private Button DayButton(DateTime date, DateTime selected, DateTime today, int pending, int total)
+        private Button DayButton(DateTime date, int shownMonth, bool chosen, DateTime today, int pending, int total)
         {
-            bool chosen = date == selected;
             bool current = date == today;
-            Brush text = chosen ? Brushes.Black : current ? Gold : date.Month == selected.Month ? Ink : Adjacent;
+            Brush text = chosen ? Brushes.Black : current ? Gold : date.Month == shownMonth ? Ink : Adjacent;
             // Keep the entire grid cell clickable even between the date number and its dot.
             var cell = new Grid { IsHitTestVisible = false };
             var number = Label(date.Day.ToString(), 13, text, current || chosen);

@@ -36,45 +36,58 @@ namespace Blink
             return quoted.All(ReferenceParser.IsDrivePath) ? quoted : null;
         }
 
+        private Func<IDataObject> readAttachmentClipboard;
+
+        static string[] AppendFiles(string[] current, string[] paths) =>
+            (current ?? Array.Empty<string>()).Concat(paths).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+
         void BindAttachmentPaste(Func<IDataObject> readClipboard)
+        {
+            readAttachmentClipboard = readClipboard;
+            BindEditorPaste(input, () => attachment == null, Attach,
+                paths => SetFiles(AppendFiles(attachedFiles,paths)),
+                (text,retry) => { if (retry) Notice(text,"从文件选择",PickImage); else Notice(text); });
+        }
+
+        void BindEditorPaste(TextBox editor, Func<bool> acceptPhotoFile, Action<BitmapSource,string> addPhoto,
+                             Action<string[]> addFiles, Action<string,bool> report)
         {
             // TextBox rejects image-only data before it raises DataObject.Pasting.
             // Handle the routed command for both keyboard and context-menu paste.
-            CommandManager.AddPreviewCanExecuteHandler(input, (s,e) => {
-                if (e.Command != ApplicationCommands.Paste || input.IsReadOnly) return;
+            CommandManager.AddPreviewCanExecuteHandler(editor, (s,e) => {
+                if (e.Command != ApplicationCommands.Paste || editor.IsReadOnly) return;
                 try {
-                    var data = readClipboard();
+                    var data = readAttachmentClipboard();
                     if (data == null || (!data.GetDataPresent(DataFormats.FileDrop) && !ClipboardPictures.CanRead(data))) return;
                     e.CanExecute = true;
                     e.Handled = true;
                 }
                 catch (System.Runtime.InteropServices.ExternalException) { /* Clipboard temporarily busy. */ }
             });
-            CommandManager.AddPreviewExecutedHandler(input, (s,e) => {
-                if (e.Command != ApplicationCommands.Paste || input.IsReadOnly) return;
+            CommandManager.AddPreviewExecutedHandler(editor, (s,e) => {
+                if (e.Command != ApplicationCommands.Paste || editor.IsReadOnly) return;
                 try {
-                    var data = readClipboard();
+                    var data = readAttachmentClipboard();
                     var paths = CopiedPaths(data);
                     if (paths != null)
                     {
                         e.Handled = true;
                         if (!paths.All(ReferenceParser.IsDrivePath))
                         {
-                            Notice("请复制带盘符的本地文件或文件夹。");
+                            report("请复制带盘符的本地文件或文件夹。",false);
                             return;
                         }
                         // A single photo still gets its own saved copy. Other files are references only.
                         string origin = paths[0];
-                        if (paths.Length==1 && attachment==null && FileIcons.IsPicture(Path.GetExtension(origin)) &&
+                        if (paths.Length==1 && acceptPhotoFile() && FileIcons.IsPicture(Path.GetExtension(origin)) &&
                             new DriveInfo(origin.Substring(0,3)).DriveType!=DriveType.Network && File.Exists(origin))
                         {
                             BitmapSource photo = null;
                             try { photo=ReadBitmap(origin); }
                             catch (Exception) { /* The path remains usable even if decoding fails. */ }
-                            if (photo != null) { Attach(photo,origin); return; }
+                            if (photo != null) { addPhoto(photo,origin); return; }
                         }
-                        SetFiles((attachedFiles ?? Array.Empty<string>()).Concat(paths)
-                            .Distinct(StringComparer.OrdinalIgnoreCase).ToArray());
+                        addFiles(paths);
                         return;
                     }
                     if (!ClipboardPictures.CanRead(data)) return;
@@ -82,12 +95,12 @@ namespace Blink
                     if (pic == null && (data.GetDataPresent(DataFormats.UnicodeText) ||
                                         data.GetDataPresent(DataFormats.Text))) return;
                     e.Handled = true;
-                    if (pic != null) Attach(pic);
-                    else Notice("无法读取剪贴板中的图片。", "从文件选择", PickImage);
+                    if (pic != null) addPhoto(pic,null);
+                    else report("无法读取剪贴板中的图片。",true);
                 }
                 catch (Exception) {
                     e.Handled = true;
-                    Notice("粘贴失败，请重新复制后再试。", "从文件选择", PickImage);
+                    report("粘贴失败，请重新复制后再试。",true);
                 }
             });
         }
@@ -105,12 +118,16 @@ namespace Blink
             if (pic == null) { Notice("没有读取到图片。"); return; }
             if (attachment != null && DuringInteraction(() => MessageBox.Show(Window,"替换当前图片？","添加图片",
                 MessageBoxButton.YesNo, MessageBoxImage.Question)) != MessageBoxResult.Yes) return;
+            SetImage(StorePicture(pic),origin);
+        }
+        string StorePicture(BitmapSource pic)
+        {
             using (var buffer = new MemoryStream())
             {
                 var encoder = new PngBitmapEncoder();
                 encoder.Frames.Add(BitmapFrame.Create(pic));
                 encoder.Save(buffer);
-                SetImage(store.AddImage(buffer.ToArray()),origin);
+                return store.AddImage(buffer.ToArray());
             }
         }
         void SetImage(string name,string origin=null)
@@ -128,7 +145,7 @@ namespace Blink
             ComposerChanged();
             if (!changing) FocusInput();
         }
-        internal Window CreatePicturePreview(BitmapSource picture, Rect area)
+        internal Window CreatePicturePreview(BitmapSource picture, Rect area, Window owner = null)
         {
             var frame = SystemParameters.WindowNonClientFrameThickness;
             double border = frame.Left + frame.Right, title = frame.Top + frame.Bottom;
@@ -136,7 +153,7 @@ namespace Blink
             double scale = Math.Min((area.Width * .90 - border) / picture.Width,
                                     (area.Height * .90 - title) / picture.Height);
             var preview = new Window {
-                Owner=Window, Title="图片预览", Background=Ink("#101113"),
+                Owner=owner ?? Window, Title="图片预览", Background=Ink("#101113"),
                 ResizeMode=ResizeMode.CanResize,
                 Content=new Image { Source=picture, Stretch=Stretch.Uniform, StretchDirection=StretchDirection.Both }
             };
@@ -146,14 +163,17 @@ namespace Blink
             return preview;
         }
 
-        void Preview(string name)
+        void Preview(string name, Window owner = null, Action<string> report = null)
         {
             try
             {
-                var preview = CreatePicturePreview(ReadBitmap(store.ImagePath(name)),Desktop.WorkArea(Window));
+                var preview = CreatePicturePreview(ReadBitmap(store.ImagePath(name)),Desktop.WorkArea(owner ?? Window),owner);
                 DuringInteraction(() => preview.ShowDialog());
             }
-            catch (Exception) { Notice("图片已丢失或无法打开。"); }
+            catch (Exception) {
+                const string error = "图片已丢失或无法打开。";
+                if (report != null) report(error); else Notice(error);
+            }
         }
     }
 }

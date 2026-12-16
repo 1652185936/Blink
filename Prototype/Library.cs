@@ -79,7 +79,6 @@ namespace Blink
 
         void PutAway(Entry item, bool archived, bool trash)
         {
-            if (editing == item) { Notice("请先保存或取消当前修改。"); return; }
             FinishStep(true);
             bool wasArchived = item.Archived;
             DateTime? wasDeleted = item.DeletedUtc;
@@ -119,14 +118,16 @@ namespace Blink
             button.Click += (s,e) => restore();
             DockPanel.SetDock(button,Dock.Right); line.Children.Add(button);
             AddChoice(menu,IsTrashed(item) && item.Archived ? "恢复到归档" : "恢复到清单",restore);
+            AddChoice(menu,"查看详情",()=>OpenDetails(item));
             if (!string.IsNullOrEmpty(item.Image)) AddChoice(menu,"查看图片",()=>Preview(item.Image));
             AddChoice(menu,"复制文字",()=> {
-                try { Clipboard.SetText(item.TextWithPaths); } catch (Exception) { Notice("剪贴板正忙，请重试。"); }
+                try { Clipboard.SetText(CopyText(item)); } catch (Exception) { Notice("剪贴板正忙，请重试。"); }
             });
             AddDivider(menu);
             if (IsTrashed(item)) AddChoice(menu,"永久删除",()=>Purge(item)).Foreground=WarningInk;
             else AddChoice(menu,"移到回收站",()=>PutAway(item,true,true));
-            var body = new StackPanel {Margin=new Thickness(0,5,6,0)};
+            var body = new StackPanel {Margin=new Thickness(0,5,6,0),Background=Brushes.Transparent,Cursor=System.Windows.Input.Cursors.Hand};
+            body.MouseLeftButtonUp+=(s,e)=>{e.Handled=true; OpenDetails(item);};
             var links=ReferenceParser.Split(item.Text,out var caption);
             if (IsTrashed(item)) caption=item.Text;
             if (caption.Length==0 && item.ImageOrigin!=null) caption=System.IO.Path.GetFileName(item.ImageOrigin);

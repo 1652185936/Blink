@@ -32,10 +32,11 @@ namespace Blink
                 var draft = source.AddImage(pixels);
                 source.AddImage(pixels); // Orphan files must not leak into a backup.
                 var first = new Entry { Text = "去图书馆 📚\r\n借书", Day = "2026-12-17", Time = "09:20", Image = photo, Important = true };
+                first.Body = "二楼靠窗\r\n[清单] <借阅>\n先还再借";
                 first.Steps.Add(new SubTask { Text = "带借书卡", Done = true });
                 first.Files=new[]{@"D:\摄影\展览时间.pdf"};
                 var archived = new Entry { Text = "看展", Archived = true, Done = true };
-                var removed = new Entry { Text = "仅回收站", Image = photo, DeletedUtc = DateTime.UtcNow };
+                var removed = new Entry { Text = "仅回收站", Body = "回收站详情", Image = photo, DeletedUtc = DateTime.UtcNow };
                 book.Items.AddRange(new[] { archived, first, removed });
                 book.Draft = "私人草稿";
                 book.DraftDay = "2026-12-20";
@@ -59,6 +60,11 @@ namespace Blink
                           && text.Contains(first.Time) && text.IndexOf(archived.Text) < text.IndexOf("借书")
                           && text.Contains(archived.Text) && text.Contains("去图书馆") && text.Contains("展览时间.pdf")
                           && !text.Contains("读书计划.docx"), "safe ordered export " + ext);
+                    var detail = ext == "json" ? "\"Body\":\"二楼靠窗" :
+                        ext == "md" ? "二楼靠窗" + Environment.NewLine + @"  \[清单] &lt;借阅>" :
+                        "二楼靠窗" + Environment.NewLine + "    [清单] <借阅>";
+                    Check(text.Contains(detail) && text.Contains("先还再借") && !text.Contains(removed.Body),
+                        "multiline details exported without trash " + ext);
                 }
                 Check(Fails(() => source.Export(book, Path.Combine(root, "from", "notebook.json"))) &&
                     Fails(() => source.Export(book, zip)) && source.Load().Items.Count == 3, "protect active notebook and file types");
@@ -97,6 +103,8 @@ namespace Blink
                 var restored = target.Restore(current, zip);
                 var loaded = target.Load();
                 var item = loaded.Items[1];
+                Check(item.Body == first.Body && loaded.Items[2].Body == removed.Body,
+                    "backup preserves details in active and deleted records");
                 Check(item.Files.SequenceEqual(first.Files) && loaded.DraftFiles.SequenceEqual(book.DraftFiles),
                     "backup restores file references and draft paths without copying their contents");
                 Check(current.Draft == "原草稿" && restored.Draft == book.Draft && loaded.DraftDay == book.DraftDay
@@ -126,6 +134,7 @@ namespace Blink
                 // The live notebook has changed since this archive, and two images need repair.
                 book.Draft = "保留这次编辑";
                 first.Text = "恢复前的文字";
+                first.Body = "恢复前的详情";
                 File.WriteAllBytes(source.ImagePath(draft), new byte[0]);
                 source.Save(book);
                 var repaired = source.Restore(book, zip);
@@ -133,7 +142,7 @@ namespace Blink
                       && File.ReadAllBytes(source.ImagePath(repaired.Items[1].Image)).SequenceEqual(pixels),
                       "recover missing image and empty draft image from the verified archive");
                 var recovered = source.Restore(repaired, source.LastRestoreBackupPath);
-                Check(recovered.Draft == book.Draft && recovered.Items[1].Text == first.Text &&
+                Check(recovered.Draft == book.Draft && recovered.Items[1].Text == first.Text && recovered.Items[1].Body == first.Body &&
                       File.ReadAllBytes(source.ImagePath(recovered.DraftImage)).SequenceEqual(pixels)
                       && File.ReadAllBytes(source.ImagePath(recovered.Items[1].Image)).SequenceEqual(pixels),
                       "pre-restore snapshot includes local edits and repaired images");

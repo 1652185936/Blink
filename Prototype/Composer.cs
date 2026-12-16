@@ -9,8 +9,8 @@ namespace Blink
     internal sealed partial class Panel
     {
         private ScheduleMatch inferred;
-        private bool ignoreSchedule, explicitDate, clearTime;
-        private string originalMatch, ignoredSource;
+        private bool ignoreSchedule, explicitDate;
+        private string ignoredSource;
         private readonly DispatcherTimer undoTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(6) };
 
         private void RequestFit()
@@ -46,7 +46,6 @@ namespace Blink
         {
             var hit = Book.DisableDates ? null : ScheduleParser.Parse(input.Text,DateTime.Now);
             if (hit == null || ignoredSource != hit.Source) ignoreSchedule = false;
-            if (editing != null && hit?.Source == originalMatch) hit = null;
             inferred = ignoreSchedule ? null : hit;
             if (input.Text.Length == 0) { ignoredSource = null; ignoreSchedule = false; }
             AssignLabel();
@@ -60,7 +59,6 @@ namespace Blink
                     ignoreSchedule = true;
                     inferred = null;
                 }
-                else if (editing != null) clearTime = true;
                 AssignLabel(); FocusInput();
             });
             undoTimer.Tick += (s,e) => {
@@ -75,7 +73,7 @@ namespace Blink
             string date = DateOf(item).ToString("M月d日") + (item.Time == null ? "" : " " + item.Time);
             Notice("已安排到 " + date, "撤销安排", () => {
                 item.Day = previous; item.Time = time;
-                if (editing==item || (calendarOpen && input.Text.Length == 0 && editing == null)) selected = DateOf(item);
+                if (calendarOpen && EmptyComposer) selected = DateOf(item);
                 AssignLabel(); Changed(); Save(); RefreshList(false,item); FocusInput();
             });
         }

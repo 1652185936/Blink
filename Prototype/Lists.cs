@@ -28,7 +28,7 @@ namespace Blink
         {
             if (lastDay == DateTime.Today) return;
             lastDay = DateTime.Today;
-            if (!calendarOpen && editing == null && Book.DraftDay == null) selected = lastDay;
+            if (!calendarOpen && Book.DraftDay == null) selected = lastDay;
             AssignLabel();
             RefreshList(false);
         }
@@ -67,7 +67,7 @@ namespace Blink
         {
             var label = Get<TextBlock>("AssignLabel");
             var day = ScheduledDay();
-            string time = inferred?.Time ?? (clearTime ? null : editing?.Time);
+            string time = inferred?.Time;
             label.Text = day == DateTime.Today ? time ?? "" : Label(day) + (time == null ? "" : "  " + time);
             Show("AssignLabel", label.Text.Length > 0);
             Show("IgnoreDate", label.Text.Length > 0 && (inferred != null || time != null));
@@ -76,7 +76,7 @@ namespace Blink
 
         void UpdateDraftDay()
         {
-            if (editing != null || changing) return;
+            if (changing) return;
             string key = EmptyComposer ? null : DayKey(selected);
             if (Book.DraftDay != key) { Book.DraftDay = key; Changed(); }
         }
@@ -85,7 +85,7 @@ namespace Blink
         {
             if (open) { shelf = Shelf.Inbox; Search(false); }
             calendarOpen = open;
-            if (!open && editing == null && EmptyComposer)
+            if (!open && EmptyComposer)
                 { selected = DateTime.Today; explicitDate = false; }
             AutomationProperties.SetName(Btn("Calendar"), open ? "返回全部待办" : "查看日历");
             DrawCalendarGlyph();
@@ -137,6 +137,7 @@ namespace Blink
             }
             else if (q.Length > 0)
                 all = all.Where(x => x.TextWithPaths.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    x.Body.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0 ||
                     x.Steps.Any(step => step.Text.IndexOf(q,StringComparison.OrdinalIgnoreCase)>=0));
 
             // Keep the saved order in every view, including when completion changes.
@@ -207,7 +208,7 @@ namespace Blink
             var date=new Button{Content=stamp,Tag="ArrangeDate",MinHeight=24,MinWidth=24,
                 Padding=showTime ? new Thickness(2,0,5,0) : new Thickness(0)};
             AutomationProperties.SetName(date, "安排日期，"+Label(DateOf(item))+" "+item.Time);
-            date.Click+=(s,e)=>{BeginEdit(item); if(editing==item) CalendarMode(true);};
+            date.Click+=(s,e)=>OpenDetails(item, schedule:true);
             return date;
         }
 
@@ -275,6 +276,16 @@ namespace Blink
             more.Click+=(s,e)=>OpenMenu(Options(item),more,alignRight:true);
             actions.Children.Add(more);
             DockPanel.SetDock(actions,Dock.Right); body.Children.Add(actions);
+            if (!string.IsNullOrWhiteSpace(item.Body))
+            {
+                var note=StepAction("DetailBodyMark","查看正文",
+                    StepGlyph("M3,1 H13 Q15,1 15,3 V10 L10,15 H3 Q1,15 1,13 V3 Q1,1 3,1 Z M5,5 H11 M5,9 H8 M10,15 V10 H15",Quiet),
+                    ()=>OpenDetails(item));
+                note.VerticalAlignment=VerticalAlignment.Top;
+                note.Margin=new Thickness(0,7+offset,0,0);
+                DockPanel.SetDock(note,Dock.Right);
+                body.Children.Add(note);
+            }
             double inset=primaryReference ? 7 : photoOnly ? 6 : 10;
             var edit = new Border { Padding = new Thickness(1,inset,0,timed || item.Steps.Count>0 ? 3 : inset),
                 Background = Brushes.Transparent, Child = content };
@@ -312,28 +323,21 @@ namespace Blink
             return row;
         }
 
-        void BeginEdit(Entry item)
-        {
-            if (item == editing) { FocusInput(); return; }
-            if (editing != null)
-            {
-                Notice("正在修改另一条待办。请先保存或取消。"); return;
-            }
-            SetEditor(item);
-        }
+        static string CopyText(Entry item) => string.Join(Environment.NewLine,
+            new[]{item.TextWithPaths,item.Body}.Where(part=>part.Length>0));
 
         private ContextMenu Options(Entry item)
         {
             var menu = NewMenu();
             Action<string,Action> add = (name, action) => AddChoice(menu,name,action);
             add(item.Important ? "取消重要" : "标为重要", () => ToggleImportant(item));
-            add("修改", () => BeginEdit(item));
+            add("打开详情", () => OpenDetails(item));
             if(item.Steps.Count==0) add("智能拆分为子任务", () => SplitSteps(item));
             add("添加子任务", () => AddStep(item));
-            add("安排日期", () => { BeginEdit(item); if (editing == item) CalendarMode(true); });
+            add("安排日期", () => OpenDetails(item, schedule:true));
             if (item.Image!=null) add("查看图片",()=>Preview(item.Image));
             add("复制文字", () => {
-                try { Clipboard.SetText(item.TextWithPaths); } catch (Exception) { Notice("剪贴板正忙，请重试。"); }
+                try { Clipboard.SetText(CopyText(item)); } catch (Exception) { Notice("剪贴板正忙，请重试。"); }
             });
             AddDivider(menu);
             add("归档", () => PutAway(item, true, false));

@@ -54,9 +54,12 @@ namespace Blink
             Click(Links(1).Single());
             Check(Path.GetFileName(requested.FileName)=="explorer.exe" && requested.Arguments=="/select,\""+report+"\"",
                 "clicking the file selects it in Explorer");
-            Press(Key.Up);Click(Match<Button>(Get<StackPanel>("FileList"),"RemoveFile").Single());
-            Check(!Get<Button>("Submit").IsEnabled,"file removal disables empty submission");
-            Press(Key.Escape);
+            WithDetails(()=>Press(Key.Up),win=>{
+                Click(Match<Button>(win,"DetailRemoveFile").Single());
+                DetailHit(win,"DetailSave");
+                Check(win.IsVisible && Detail<TextBlock>(win,"DetailStatus").IsVisible,"details prevent emptying a file-only record");
+                DetailHit(win,"DetailCancel");
+            });
             Check(p.Book.Items[1].Files.Single()==report,"cancel editing restores the original file");
             clip=new DataObject();
             clip.SetText("\""+doc+"\"");

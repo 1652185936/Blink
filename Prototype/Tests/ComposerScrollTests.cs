@@ -34,15 +34,13 @@ namespace Blink
 
             Enter("给相机电池充电");
             Enter("准备拍摄装备");
-            Press(Key.Up);
             input.Text=notes; Flush();
             host.ScrollToEnd(); Flush();
-            Check(Get<DockPanel>("Editing").IsVisible && bar.IsVisible && host.VerticalOffset>0,
-                "long text also scrolls in edit mode");
+            Check(bar.IsVisible && host.VerticalOffset>0,"a fresh multiline title scrolls after sending");
             host.ScrollToTop(); Flush();
             Check(host.VerticalOffset==0,"editor scrolls back to the first line");
             Capture("composer-scroll");
-            Press(Key.Escape);
+            input.Clear(); Flush();
             Check(!bar.IsVisible,"empty composer hides the scrollbar again");
             p.Window.Close(); p.Dispose();
             foreach(var file in Directory.GetFiles(folder)) File.Delete(file);

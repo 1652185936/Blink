@@ -268,10 +268,6 @@
     </Grid>
     <Border x:Name="Composer" Grid.Row="4" Margin="11,4,11,11" Padding="9,8,9,8" Background="{DynamicResource Surface}" CornerRadius="18" BorderThickness="1" BorderBrush="{DynamicResource Line}">
       <StackPanel>
-        <DockPanel x:Name="Editing" Visibility="Collapsed" Margin="6,0,0,4">
-          <Button x:Name="CancelEdit" DockPanel.Dock="Right" Content="取消" FontSize="13" Foreground="{DynamicResource Icon}"/>
-          <TextBlock VerticalAlignment="Center" Text="修改待办" FontSize="13" Foreground="{DynamicResource Icon}"/>
-        </DockPanel>
         <ScrollViewer x:Name="FileTray" MaxHeight="106" Margin="4,1,0,5" Visibility="Collapsed"
                       VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
           <StackPanel x:Name="FileList"/>

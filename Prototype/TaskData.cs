@@ -20,6 +20,13 @@ namespace Blink
     {
         [DataMember(IsRequired = true)] public string Id { get; set; } = Guid.NewGuid().ToString("N");
         [DataMember(IsRequired = true)] public string Text { get; set; } = "";
+        // Older notebooks contain only the title. Keep that format for entries without details.
+        [DataMember(Name = "Body", EmitDefaultValue = false)] private string body;
+        public string Body
+        {
+            get => body ?? "";
+            set => body = string.IsNullOrEmpty(value) ? null : value;
+        }
         [DataMember] public bool Done { get; set; }
         [DataMember(IsRequired = true)] public DateTime CreatedUtc { get; set; } = DateTime.UtcNow;
         [DataMember(EmitDefaultValue = false)] public bool Important { get; set; }
@@ -41,6 +48,13 @@ namespace Blink
         [DataMember] public string Day { get; set; }
         [DataMember] public string Time { get; set; }
         [DataMember] public List<SubTask> Steps { get; set; } = new List<SubTask>();
+
+        internal Entry CopyForDetails()
+        {
+            var copy=(Entry)MemberwiseClone();
+            copy.Steps=Steps.ConvertAll(step=>new SubTask { Text=step.Text, Done=step.Done });
+            return copy; // Files is replaced on change, never edited in place.
+        }
     }
 
     [DataContract]
@@ -128,10 +142,22 @@ namespace Blink
             if (pngBytes == null || pngBytes.Length == 0)
                 throw new ArgumentException("图片内容为空。", nameof(pngBytes));
             string name = Guid.NewGuid().ToString("N") + ".png";
-            using (var file = new FileStream(ImagePath(name), FileMode.CreateNew, FileAccess.Write))
+            var path=ImagePath(name);
+            var file = new FileStream(path, FileMode.CreateNew, FileAccess.Write);
+            try
             {
-                file.Write(pngBytes, 0, pngBytes.Length);
-                file.Flush(true);
+                using (file)
+                {
+                    file.Write(pngBytes, 0, pngBytes.Length);
+                    file.Flush(true);
+                }
+            }
+            catch
+            {
+                try { File.Delete(path); }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+                throw;
             }
             return name;
         }
