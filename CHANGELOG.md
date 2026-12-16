@@ -1,8 +1,16 @@
 # 闪记 Blink 更新记录
 
+## 0.2.3 · 2026-12-16
+
+[Windows 安装包](https://github.com/1652185936/Blink/raw/refs/heads/main/Preview/Blink-Setup-0.2.3.msi) · [免安装版](https://github.com/1652185936/Blink/raw/refs/heads/main/Preview/Blink.exe)
+
+- 修复输入框无法粘贴纯图片的问题，支持截图、PNG 和资源管理器复制的单张本地图片。可以单独发送图片，也可以补充说明。
+- 在顶栏增加设置齿轮，保留清单菜单、托盘和快捷键入口。
+- 输入框默认收成一行，选图按钮改用图片图标，放在发送键左侧。
+
 ## 0.2.2 · 2026-12-16
 
-[Windows 安装包](https://github.com/1652185936/Blink/raw/refs/heads/main/Preview/Blink-Setup-0.2.2.msi) · [免安装版](https://github.com/1652185936/Blink/raw/refs/heads/main/Preview/Blink.exe)
+[Windows 安装包](https://github.com/1652185936/Blink/raw/refs/tags/v0.2.2/Preview/Blink-Setup-0.2.2.msi) · [免安装版](https://github.com/1652185936/Blink/raw/refs/tags/v0.2.2/Preview/Blink.exe)
 
 - 统一清单切换、记录、归档、回收站、链接、输入框、版本和托盘菜单。移除左侧系统灰条和默认虚线框。
 - 菜单在深色和浅色模式下都使用实色背景。调低主窗不透明度时，菜单仍能盖住下面的文字。

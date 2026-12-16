@@ -2,7 +2,7 @@
 
 一个用键盘就能随手记事的 Windows 桌面小窗。按 `Ctrl + Alt + Space` 唤起，直接打字，按 `Enter` 追加到清单。勾选后记录留在原位，想换顺序就拖动。
 
-**[下载 Windows 安装包 0.2.2](https://github.com/1652185936/Blink/raw/refs/heads/main/Preview/Blink-Setup-0.2.2.msi)** · [免安装版 Blink.exe](https://github.com/1652185936/Blink/raw/refs/heads/main/Preview/Blink.exe) · [更新记录](CHANGELOG.md) · [操作说明](PRODUCT.md)
+**[下载 Windows 安装包 0.2.3](https://github.com/1652185936/Blink/raw/refs/heads/main/Preview/Blink-Setup-0.2.3.msi)** · [免安装版 Blink.exe](https://github.com/1652185936/Blink/raw/refs/heads/main/Preview/Blink.exe) · [更新记录](CHANGELOG.md) · [操作说明](PRODUCT.md)
 
 <p>
   <img src="Preview/desktop.png" alt="闪记清单与底部输入框" width="45%" align="top">
@@ -16,11 +16,12 @@
 | 想做什么 | 操作 |
 | --- | --- |
 | 唤起闪记 | `Ctrl + Alt + Space` 或单击托盘图标 |
-| 连续记录 | `Enter` 发送，`Shift + Enter` 换行，`Ctrl + V` 可粘贴图片 |
+| 连续记录 | `Enter` 发送，`Shift + Enter` 换行 |
+| 附图 | 在输入框按 `Ctrl + V` 粘贴截图或复制的单张图片，也可点发送键左侧的图片图标选图 |
 | 改上一条 | 输入框为空时按 `↑`，编辑后按 `Enter` 保存 |
 | 找记录 | `Ctrl + F` 搜索，`Ctrl + D` 查看日历 |
 | 整理 | 右键记录标为重要、归档或放入回收站。点击左上角「闪记」切换清单 |
-| 自定义 | `Ctrl + ,` 或点击「闪记 → 设置」，可修改唤起快捷键、主题、字号、贴边和发送方式 |
+| 自定义 | 点击右上角齿轮或按 `Ctrl + ,`，可修改唤起快捷键、主题、字号、贴边和发送方式 |
 | 备份 | 打开「设置 → 数据」，保存完整 ZIP 备份或导出 Markdown、TXT、JSON |
 | 安排日期 | 输入“周五下午三点去取样”，或将记录拖到日历中的日期上 |
 | 贴边收起 | 拖到屏幕左边、右边或顶部松开，移开鼠标收起，移回边缘展开 |

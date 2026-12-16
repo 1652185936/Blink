@@ -33,7 +33,8 @@ namespace Blink
         private void Show(string name, bool visible) { Get<FrameworkElement>(name).Visibility = visible ? Visibility.Visible : Visibility.Collapsed; }
         private void Click(string name, Action run) { Btn(name).Click += (s,e) => run(); }
 
-        public Panel(LocalStore storage, bool previewTest, Func<Window,Rect> workArea = null)
+        public Panel(LocalStore storage, bool previewTest, Func<Window,Rect> workArea = null,
+            Func<IDataObject> readClipboard = null)
         {
             // The hosting Popup reads its animation from the application, outside the menu's resource scope.
             Application.Current.Resources[SystemParameters.MenuPopupAnimationKey] = PopupAnimation.None;
@@ -103,6 +104,8 @@ namespace Blink
             WireDateActions();
             Click("Find", () => Search(!query.IsVisible));
             Click("Library", () => OpenMenu(LibraryMenu(),Btn("Library")));
+            Get<System.Windows.Shapes.Path>("SettingsGlyph").Data = Geometry.Parse(SettingsMark);
+            Click("Settings", OpenSettings);
             Click("CloseSearch", () => Search(false));
             Click("HideToTray", () => {
                 if (Book.ExitOnClose) { Window.Close(); return; }
@@ -129,7 +132,7 @@ namespace Blink
             input.LostKeyboardFocus += (s,e) => { composing = false; Get<Border>("Composer").BorderBrush = Line; };
             TextCompositionManager.AddPreviewTextInputStartHandler(input, (s,e) => composing = true);
             TextCompositionManager.AddPreviewTextInputHandler(input, (s,e) => composing = false);
-            DataObject.AddPastingHandler(input, PasteImage);
+            BindImagePaste(readClipboard ?? Clipboard.GetDataObject);
             query.TextChanged += (s,e) => {
                 Show("SearchHint", query.Text.Length == 0); RefreshList(true);
             };

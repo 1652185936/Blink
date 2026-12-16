@@ -134,6 +134,10 @@ namespace Blink
         }
         static void Press(Key key, string target="Input")
         {
+            // The window reads live modifiers even when the key event is synthetic.
+            for (int i=0; i<100 && Keyboard.Modifiers!=ModifierKeys.None; i++) WaitForLayout(35);
+            if (Keyboard.Modifiers!=ModifierKeys.None)
+                throw new Exception("Expected an unmodified key: "+key+", held: "+Keyboard.Modifiers);
             Get<TextBox>(target).RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(p.Window),
                 Environment.TickCount, key){RoutedEvent=Keyboard.PreviewKeyDownEvent});
             Flush();
@@ -389,7 +393,7 @@ namespace Blink
                 p.Window.Show(); Flush();
                 Check(p.Window.Title=="闪记 Blink" && Get<TextBlock>("Heading").Text=="闪记","Blink window and list title");
                 Check(Get<Button>("Fold")==null && Get<Button>("Bubble")==null,"no floating button controls");
-                Check(new[]{"Calendar","Find","Pin","HideToTray","AddImage","Submit"}.All(n=>Get<Button>(n).ToolTip==null),
+                Check(new[]{"Calendar","Find","Pin","Settings","HideToTray","AddImage","Submit"}.All(n=>Get<Button>(n).ToolTip==null),
                     "main controls have no tooltips");
                 Check(p.Book.Items.Count == 0 && !Get<Button>("Submit").IsEnabled,"clean notebook");
                 using (var stream = Mascot.OpenIcon()) {
@@ -462,7 +466,8 @@ namespace Blink
                 Get<TextBox>("Input").Clear();
                 Press(Key.Escape);
                 Check(p.Window.IsVisible && Get<TextBlock>("Heading").Text=="闪记" &&
-                    Get<StackPanel>("Rows").Children.Count==8 && Get<ScrollViewer>("Scroll").ScrollableHeight<1.5,"escape exits calendar");
+                    Get<StackPanel>("Rows").Children.Count==8 && Get<ScrollViewer>("Scroll").ScrollableHeight<1.5,
+                    "escape exits calendar, rows="+Rows().Length+", overflow="+Get<ScrollViewer>("Scroll").ScrollableHeight);
                 Hit("Find"); Get<TextBox>("Query").Text = "快递"; Flush();
                 Check(Get<StackPanel>("Rows").Children.Count==1, "search");
                 ToggleFirst(); ToggleFirst();
@@ -494,6 +499,7 @@ namespace Blink
                 CheckFeatures(folder);
                 CheckLibrary(Path.Combine(folder,"library"));
                 CheckMenus(Path.Combine(folder,"menus"));
+                CheckPicturePaste(Path.Combine(folder,"pictures"));
                 CheckSettings(Path.Combine(folder,"settings"));
                 CheckHeight(Path.Combine(folder,"height"));
                 CheckEdge(Path.Combine(folder,"edge"));

@@ -13,7 +13,7 @@ namespace Blink
     {
         void PickImage()
         {
-            var file = new OpenFileDialog { Filter = "图片|*.png;*.jpg;*.jpeg;*.bmp;*.gif" };
+            var file = new OpenFileDialog { Filter = "图片|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.tif;*.tiff" };
             if (DuringInteraction(() => file.ShowDialog(Window)) == true)
             {
                 try { Attach(ReadBitmap(file.FileName)); }
@@ -21,16 +21,36 @@ namespace Blink
             }
             FocusInput();
         }
-        void PasteImage(object sender, DataObjectPastingEventArgs e)
+        void BindImagePaste(Func<IDataObject> readClipboard)
         {
-            if (!e.SourceDataObject.GetDataPresent(DataFormats.Bitmap)) return;
-            e.CancelCommand();
-            try
-            {
-                var data = e.SourceDataObject.GetData(DataFormats.Bitmap) as BitmapSource;
-                Attach(data ?? Clipboard.GetImage());
-            }
-            catch (Exception) { Notice("图片粘贴失败，请用加号选择图片。"); }
+            // TextBox rejects image-only data before it raises DataObject.Pasting.
+            // Handle the routed command for both keyboard and context-menu paste.
+            CommandManager.AddPreviewCanExecuteHandler(input, (s,e) => {
+                if (e.Command != ApplicationCommands.Paste || input.IsReadOnly) return;
+                try {
+                    if (!ClipboardPictures.CanRead(readClipboard())) return;
+                    e.CanExecute = true;
+                    e.Handled = true;
+                }
+                catch (System.Runtime.InteropServices.ExternalException) { /* Clipboard temporarily busy. */ }
+            });
+            CommandManager.AddPreviewExecutedHandler(input, (s,e) => {
+                if (e.Command != ApplicationCommands.Paste || input.IsReadOnly) return;
+                try {
+                    var data = readClipboard();
+                    if (!ClipboardPictures.CanRead(data)) return;
+                    var pic = ClipboardPictures.Read(data);
+                    if (pic == null && (data.GetDataPresent(DataFormats.UnicodeText) ||
+                                        data.GetDataPresent(DataFormats.Text))) return;
+                    e.Handled = true;
+                    if (pic != null) Attach(pic);
+                    else Notice("无法读取剪贴板中的图片。", "从文件选择", PickImage);
+                }
+                catch (Exception) {
+                    e.Handled = true;
+                    Notice("粘贴失败，请重新复制后再试。", "从文件选择", PickImage);
+                }
+            });
         }
         static BitmapImage ReadBitmap(string path)
         {
@@ -58,6 +78,7 @@ namespace Blink
         {
             attachment = string.IsNullOrEmpty(name) ? null : name;
             Show("Attached", attachment != null);
+            Get<TextBlock>("Hint").Text = attachment == null ? "添加待办…" : "补充说明…";
             var img = Get<Image>("Thumbnail");
             img.Source = null;
             if (attachment != null)
