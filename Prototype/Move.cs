@@ -73,7 +73,9 @@ namespace Blink
         {
             var marker = new Border { Height=2, Background=Accent, CornerRadius=new CornerRadius(1),
                 IsHitTestVisible=false, Margin=new Thickness(12,0,6,0), Visibility=Visibility.Collapsed };
+            Grid.SetRow(marker,1);
             Grid.SetRowSpan(marker,3);
+            bool BelowMiddle(double y) => y >= (row.ActualHeight+row.RowDefinitions[0].ActualHeight)/2;
             row.Children.Add(marker);
             Point? down = null;
             text.MouseLeftButtonDown += (s,e) => {
@@ -109,7 +111,7 @@ namespace Blink
                 e.Handled=true;
                 if (insertion!=null && insertion!=marker) insertion.Visibility=Visibility.Collapsed;
                 marker.Visibility=ok ? Visibility.Visible : Visibility.Collapsed;
-                marker.VerticalAlignment=e.GetPosition(row).Y<row.ActualHeight/2 ? VerticalAlignment.Top : VerticalAlignment.Bottom;
+                marker.VerticalAlignment=BelowMiddle(e.GetPosition(row).Y) ? VerticalAlignment.Bottom : VerticalAlignment.Top;
                 insertion=marker;
             };
             row.DragLeave += (s,e) => marker.Visibility=Visibility.Collapsed;
@@ -118,7 +120,7 @@ namespace Blink
                 var from=AsEntry(e);
                 if (from==null || from==item) return;
                 e.Effects=DragDropEffects.Move; e.Handled=true;
-                Reorder(from,item,e.GetPosition(row).Y>=row.ActualHeight/2);
+                Reorder(from,item,BelowMiddle(e.GetPosition(row).Y));
             };
         }
     }

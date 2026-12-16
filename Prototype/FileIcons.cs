@@ -61,7 +61,7 @@ namespace Blink
                             image.BeginInit();
                             image.StreamSource = file;
                             image.CacheOption = BitmapCacheOption.OnLoad;
-                            image.DecodePixelWidth = 96;
+                            image.DecodePixelWidth = 288;
                             image.EndInit();
                             image.Freeze();
                             Thumbnails[path] = Tuple.Create(stamp, new WeakReference<BitmapImage>(image));

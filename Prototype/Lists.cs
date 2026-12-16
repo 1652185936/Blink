@@ -6,7 +6,6 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
-using System.Windows.Documents;
 using System.Windows.Automation;
 using System.Text.RegularExpressions;
 
@@ -124,10 +123,17 @@ namespace Blink
             Get<TextBlock>("Heading").Text = calendarOpen ? "日历" : ShelfLabel(shelf);
             Get<TextBlock>("Count").Text = (shelf == Shelf.Inbox ? pending : visible.Count).ToString();
             Get<TextBlock>("SearchHint").Text = shelf == Shelf.Inbox ? "搜索全部待办" : "搜索" + ShelfLabel(shelf);
+            // Mark date changes in the visible sequence without moving any records.
+            bool showDays = !calendarOpen && (shelf==Shelf.Inbox || shelf==Shelf.Starred) &&
+                visible.Any(item=>DateOf(item)!=DateTime.Today);
+            DateTime? previous = null;
             Grid target = null;
             foreach (var item in visible)
             {
-                var row = IsTrashed(item) || item.Archived ? StoredRow(item) : Row(item);
+                var day=DateOf(item);
+                var row = IsTrashed(item) || item.Archived ? StoredRow(item) :
+                    Row(item,day,showDays && day!=previous,previous==null);
+                previous=day;
                 list.Children.Add(row);
                 if (item == reveal) target = row;
             }
@@ -147,10 +153,39 @@ namespace Blink
             else if (reset) Get<ScrollViewer>("Scroll").ScrollToTop();
         }
 
-        private Grid Row(Entry item)
+        FrameworkElement DayDivider(DateTime day,bool first)
         {
-            var row = new Grid { MinHeight = 42, Margin = new Thickness(3,0,3,0), Background = Brushes.Transparent, Tag = item };
-            for (int i=0;i<3;i++) row.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            var divider = new DockPanel { Margin=new Thickness(12,first?0:10,12,2), Height=24,
+                IsHitTestVisible=false };
+            var label = new TextBlock { Tag="DayDivider", Text=Label(day), FontSize=12.5,
+                FontWeight=FontWeights.SemiBold, Foreground=day==DateTime.Today ? Accent : Quiet,
+                VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(0,0,10,0) };
+            AutomationProperties.SetName(label,label.Text);
+            divider.Children.Add(label);
+            divider.Children.Add(new Border { Height=1,Background=Line,Opacity=.72,VerticalAlignment=VerticalAlignment.Center });
+            return divider;
+        }
+
+        Button ScheduleButton(Entry item, bool showTime)
+        {
+            var color = showTime && !item.Done && DateOf(item)<=DateTime.Today ? Accent : Quiet;
+            var stamp = new StackPanel { Orientation=Orientation.Horizontal };
+            stamp.Children.Add(new Path{Stroke=color,StrokeThickness=1.2,VerticalAlignment=VerticalAlignment.Center,
+                Data=Geometry.Parse("M12,6.5 A5.5,5.5 0 1 1 1,6.5 A5.5,5.5 0 1 1 12,6.5 M6.5,3.5 V6.5 L8.6,8")});
+            if (showTime)
+                stamp.Children.Add(new TextBlock{Text=item.Time,Foreground=color,FontSize=12,Margin=new Thickness(5,0,0,0)});
+            var date=new Button{Content=stamp,Tag="ArrangeDate",MinHeight=24,MinWidth=24,
+                Padding=showTime ? new Thickness(2,0,5,0) : new Thickness(0)};
+            AutomationProperties.SetName(date, "安排日期，"+Label(DateOf(item))+" "+item.Time);
+            date.Click+=(s,e)=>{BeginEdit(item); if(editing==item) CalendarMode(true);};
+            return date;
+        }
+
+        private Grid Row(Entry item, DateTime day, bool showDay, bool first)
+        {
+            var row = new Grid { Margin = new Thickness(3,0,3,0), Background = Brushes.Transparent, Tag = item };
+            for (int i=0;i<4;i++) row.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            row.RowDefinitions[1].MinHeight=42;
             bool opened = expanded.Contains(item.Id);
             int complete = item.Steps.Count(x=>x.Done);
             var circle = new Grid { Width = 19, Height = 19 };
@@ -161,7 +196,11 @@ namespace Blink
             if (item.Done) circle.Children.Add(new Path {
                 Data = Geometry.Parse("M5,9 L8,12 14,6"), Stroke = Ink("#151619"), StrokeThickness = 1.9
             });
-            double offset=string.IsNullOrEmpty(item.Image) ? 0 : 6;
+            var links = ReferenceParser.Split(item.Text,out var raw);
+            if (raw.Length==0 && item.ImageOrigin!=null) raw=System.IO.Path.GetFileName(item.ImageOrigin);
+            bool photoOnly=raw.Length==0 && !string.IsNullOrEmpty(item.Image);
+            bool primaryReference=raw.Length==0 && !photoOnly && (links.Length>0 || item.Files!=null);
+            double offset=photoOnly ? 12 : primaryReference ? 0 : (BodySize-15)/2;
             var toggle = new Button { Content = circle, Width = 40, Height = 38,
                 HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0,2+offset,0,0) };
             AutomationProperties.SetName(toggle, item.Done ? "恢复待办" : "标为完成");
@@ -170,9 +209,7 @@ namespace Blink
                 foreach(var step in item.Steps) step.Done=item.Done;
                 Changed(); Save(); RefreshList(false); FocusInput();
             };
-            row.Children.Add(toggle);
-            var links = ReferenceParser.Split(item.Text,out var raw);
-            if (raw.Length==0 && item.ImageOrigin!=null) raw=System.IO.Path.GetFileName(item.ImageOrigin);
+            Grid.SetRow(toggle,1); row.Children.Add(toggle);
             var number = Regex.Match(raw, @"^([0-9]{1,4}[.、．)）])\s*(?=[^\d\s])");
             var title = new DockPanel();
             if (item.Important) {
@@ -180,46 +217,38 @@ namespace Blink
                 DockPanel.SetDock(star,Dock.Left); title.Children.Add(star);
             }
             if (number.Success) {
-                var index = new TextBlock { Text=number.Groups[1].Value, FontSize=14, LineHeight=22,
-                    Margin=new Thickness(0,0,6,0), Foreground=Quiet };
+                var index = new TextBlock { Text=number.Groups[1].Value, FontSize=BodySize-1, LineHeight=BodySize+7,
+                    MinWidth=BodySize*.75, Margin=new Thickness(0,0,5,0), Foreground=Quiet };
                 DockPanel.SetDock(index,Dock.Left); title.Children.Add(index);
                 raw=raw.Substring(number.Length);
             }
             bool compact = item.Steps.Count>0 && !opened;
             var text = new TextBlock {
                 Text = compact ? raw.Replace("\r","").Replace("\n","  ") : raw,
-                FontSize = BodySize, TextWrapping = compact ? TextWrapping.NoWrap : TextWrapping.Wrap, LineHeight = BodySize + 7,
+                Tag="RowText", FontSize = BodySize, TextWrapping = compact ? TextWrapping.NoWrap : TextWrapping.Wrap, LineHeight = BodySize + 7,
                 TextTrimming = TextTrimming.CharacterEllipsis,
                 Foreground = item.Done ? Quiet : Light, Cursor = Cursors.Hand,
                 TextDecorations = item.Done ? TextDecorations.Strikethrough : null
             };
-            // Let the last few CJK characters share a line with the end of the sentence.
-            if (!compact && raw.Length >= 12 && !raw.Contains("\n")) {
-                double natural = new FormattedText(raw, Chinese, FlowDirection.LeftToRight,
-                    new Typeface(root.GetValue(TextElement.FontFamilyProperty) as FontFamily,
-                    FontStyles.Normal,FontWeights.Normal,FontStretches.Normal),text.FontSize,
-                    Light,VisualTreeHelper.GetDpi(root).PixelsPerDip).Width;
-                text.SizeChanged += (s,e) => {
-                    if (!e.WidthChanged) return;
-                    double width=e.NewSize.Width;
-                    double slack=(natural>width && natural-width<text.FontSize*3.5) ? width*.18 : 0;
-                    text.Padding=new Thickness(0,0,slack,0);
-                };
-            }
             if (raw.Length!=0) title.Children.Add(text);
             var content = RecordContent(item,title.Children.Count>0 ? title : null,links);
             var body = new DockPanel { Margin = new Thickness(41,0,1,0), LastChildFill = true };
-            var more = new Button { MinWidth=24,MinHeight=26,Width=25,Height=27,Opacity=0,
-                VerticalAlignment=VerticalAlignment.Top,Margin=new Thickness(1,7+offset,0,0),
+            var actions=new StackPanel {Orientation=Orientation.Horizontal,VerticalAlignment=VerticalAlignment.Top,
+                Opacity=0, Margin=new Thickness(1,7+offset,0,0)};
+            bool timed=!string.IsNullOrEmpty(item.Time);
+            if (!calendarOpen && day!=DateTime.Today && !timed) actions.Children.Add(ScheduleButton(item,false));
+            var more = new Button { MinWidth=24,MinHeight=26,Width=25,Height=27,
                 Content=new Path {Stroke=Quiet,StrokeThickness=2.5,Data=Geometry.Parse("M1,3 h0.1 M6,3 h0.1 M11,3 h0.1")} };
             AutomationProperties.SetName(more, "更多操作");
             more.Click+=(s,e)=>OpenMenu(Options(item),more,alignRight:true);
-            DockPanel.SetDock(more,Dock.Right); body.Children.Add(more);
-            bool hasReferences=links.Length>0 || item.Files!=null;
-            double inset=item.Image!=null ? 6 : raw.Length==0 && hasReferences ? 7 : 10;
-            var edit = new Border { Padding = new Thickness(1,inset,0,hasReferences?7:inset), Background = Brushes.Transparent, Child = content };
-            body.Children.Add(edit); row.Children.Add(body);
-            var meta = new StackPanel { Orientation=Orientation.Horizontal, Margin=new Thickness(40,-4,0,6) };
+            actions.Children.Add(more);
+            DockPanel.SetDock(actions,Dock.Right); body.Children.Add(actions);
+            double inset=primaryReference ? 7 : photoOnly ? 6 : 10;
+            var edit = new Border { Padding = new Thickness(1,inset,0,timed || item.Steps.Count>0 ? 3 : inset),
+                Background = Brushes.Transparent, Child = content };
+            body.Children.Add(edit); Grid.SetRow(body,1);row.Children.Add(body);
+            if(showDay) row.Children.Add(DayDivider(day,first));
+            var meta = new StackPanel { Orientation=Orientation.Horizontal, Margin=new Thickness(40,0,0,6) };
             if (item.Steps.Count>0)
             {
                 var progress = new StackPanel {Orientation=Orientation.Horizontal};
@@ -236,26 +265,16 @@ namespace Blink
                 expand.Click+=(s,e)=>{ if (!expanded.Add(item.Id)) expanded.Remove(item.Id); RefreshList(false,item); };
                 meta.Children.Add(expand);
             }
-            DateTime day = DateOf(item);
-            if ((!calendarOpen && day != DateTime.Today) || !string.IsNullOrEmpty(item.Time)) {
-                var color = !item.Done && day<=DateTime.Today ? Accent : Quiet;
-                var dayText = calendarOpen ? item.Time : (Label(day)+"   "+item.Time).Trim();
-                var stamp = new StackPanel { Orientation=Orientation.Horizontal };
-                stamp.Children.Add(new Path{Stroke=color,StrokeThickness=1.2,VerticalAlignment=VerticalAlignment.Center,
-                    Data=Geometry.Parse("M12,6.5 A5.5,5.5 0 1 1 1,6.5 A5.5,5.5 0 1 1 12,6.5 M6.5,3.5 V6.5 L8.6,8")});
-                stamp.Children.Add(new TextBlock{Text=dayText,Foreground=color,FontSize=12,Margin=new Thickness(5,0,0,0)});
-                var date=new Button{Content=stamp,Padding=new Thickness(3,0,5,0),MinHeight=24};
-                AutomationProperties.SetName(date, "安排日期");
-                date.Click+=(s,e)=>{BeginEdit(item); if(editing==item) CalendarMode(true);};
-                meta.Children.Add(date);
-            }
-            if(meta.Children.Count>0) {Grid.SetRow(meta,1); row.Children.Add(meta);}
+            if(timed) meta.Children.Add(ScheduleButton(item,true));
+            if(meta.Children.Count>0) {Grid.SetRow(meta,2); row.Children.Add(meta);}
             if(opened) {
                 var steps=StepList(item);
-                steps.Margin=new Thickness(42,0,9,7); Grid.SetRow(steps,2); row.Children.Add(steps);
+                steps.Margin=new Thickness(42,0,9,7); Grid.SetRow(steps,3); row.Children.Add(steps);
             }
-            row.MouseEnter += (s,e) => more.Opacity=1;
-            row.MouseLeave += (s,e) => more.Opacity=0;
+            void ShowActions() => actions.Opacity=row.IsMouseOver || actions.IsKeyboardFocusWithin ? 1 : 0;
+            row.MouseEnter += (s,e) => ShowActions();
+            row.MouseLeave += (s,e) => ShowActions();
+            actions.IsKeyboardFocusWithinChanged += (s,e) => ShowActions();
             row.ContextMenu = Options(item);
             WireRowDrag(row,edit,item);
             return row;

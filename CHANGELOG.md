@@ -1,8 +1,15 @@
 # 闪记 Blink 更新记录
 
+## 0.2.7 · 2026-12-16
+
+[Windows 安装包](https://github.com/1652185936/Blink/raw/refs/heads/main/Preview/Blink-Setup-0.2.7.msi) · [免安装版](https://github.com/1652185936/Blink/raw/refs/heads/main/Preview/Blink.exe)
+
+- 相邻同日记录共用日期标题，保留原顺序和每条记录的具体时间。只有今天的记录时省略日期标题。
+- 图片移到说明下方，长文自然换行，勾选框对齐首行。网址按窗口宽度显示简短地址，打开和复制时仍使用原地址。
+
 ## 0.2.6 · 2026-12-16
 
-[Windows 安装包](https://github.com/1652185936/Blink/raw/refs/heads/main/Preview/Blink-Setup-0.2.6.msi) · [免安装版](https://github.com/1652185936/Blink/raw/refs/heads/main/Preview/Blink.exe)
+[Windows 安装包](https://github.com/1652185936/Blink/raw/refs/tags/v0.2.6/Preview/Blink-Setup-0.2.6.msi) · [免安装版](https://github.com/1652185936/Blink/raw/refs/tags/v0.2.6/Preview/Blink.exe)
 
 - 输入框右侧只留发送或保存按钮。选图移至右键菜单，仍可直接粘贴图片和文件。
 - 多行输入和编辑时显示细滚动条，保留较宽的拖动区域。

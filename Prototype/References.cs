@@ -135,17 +135,17 @@ namespace Blink
             if (!changing) { ComposerChanged(); FocusInput(); }
         }
 
-        Button ReferenceButton(NoteReference target,bool secondary,bool done)
+        Button ReferenceButton(NoteReference target,bool secondary,bool done,FrameworkElement column=null)
         {
             bool web = target.Web != null;
             var line = new DockPanel();
-            var color = done ? Quiet : secondary ? MenuInk : Light;
+            var color = done || secondary ? Quiet : Light;
             if (web)
             {
-                var link = MenuGlyph("M15,8 A7,7 0 1 1 1,8 A7,7 0 1 1 15,8 M1,8 H15 M8,1 C4,4 4,12 8,15 C12,12 12,4 8,1",
-                    done ? Quiet : MenuInk);
-                link.StrokeThickness=1.15;
-                link.Margin=new Thickness(4,0,11,0);
+                var link = MenuGlyph("M2,11 L11,2 M3,2 H11 V10",Quiet);
+                link.Width=13; link.Height=13;
+                link.Margin=new Thickness(6,0,0,0);
+                DockPanel.SetDock(link,Dock.Right);
                 line.Children.Add(link);
             }
             else
@@ -156,10 +156,25 @@ namespace Blink
                 line.Children.Add(icon);
             }
             var label = new TextBlock {
-                Text=target.Label, Foreground=color, FontSize=secondary ? Math.Max(12,BodySize-1.5) : BodySize,
+                Text=target.Label, Foreground=color, FontSize=secondary ? Math.Max(12,BodySize-2) : BodySize,
                 VerticalAlignment=VerticalAlignment.Center, TextTrimming=TextTrimming.CharacterEllipsis,
                 TextDecorations=done ? TextDecorations.Strikethrough : null
             };
+            if (web && column!=null)
+            {
+                label.Tag="LinkLabel";
+                string full=label.Text, host=target.Web.Authority;
+                string shortPath=host+"/…/"+full.Substring(full.LastIndexOf('/')+1);
+                // Measure the column, not the label: shortening the label must not shrink its own budget.
+                column.SizeChanged+=(s,e)=>{
+                    if (!e.WidthChanged) return;
+                    double available=e.NewSize.Width-20;
+                    bool Fits(string value) => new FormattedText(value,Chinese,FlowDirection.LeftToRight,
+                        new Typeface(label.FontFamily,label.FontStyle,label.FontWeight,label.FontStretch),
+                        label.FontSize,color,VisualTreeHelper.GetDpi(label).PixelsPerDip).Width<=available;
+                    label.Text=Fits(full) ? full : shortPath.Length<full.Length && Fits(shortPath) ? shortPath : host;
+                };
+            }
             line.Children.Add(label);
             var button = new Button {
                 Content=line, Tag="References", HorizontalAlignment=HorizontalAlignment.Left,
@@ -175,11 +190,11 @@ namespace Blink
 
         Button PhotoButton(Entry item)
         {
-            var image = new Image { Width=42, Height=42, Stretch=Stretch.Uniform,
-                Clip=new RectangleGeometry(new Rect(0,0,42,42),5,5) };
+            var image = new Image { MaxWidth=144, Height=54, Stretch=Stretch.Uniform };
+            image.SizeChanged+=(s,e)=>image.Clip=new RectangleGeometry(new Rect(e.NewSize),5,5);
             RenderOptions.SetBitmapScalingMode(image,BitmapScalingMode.HighQuality);
             FileIcons.Load(image,store.ImagePath(item.Image));
-            var button = new Button { Content=image, Tag="Photo", Margin=new Thickness(0,0,10,0),
+            var button = new Button { Content=image, Tag="Photo",
                 VerticalAlignment=VerticalAlignment.Top, HorizontalAlignment=HorizontalAlignment.Left };
             if (item.ImageOrigin == null)
             {
@@ -202,18 +217,21 @@ namespace Blink
         {
             bool photo=!string.IsNullOrEmpty(item.Image);
             if (!photo && caption!=null && links.Length==0 && item.Files==null) return caption;
-            var body = new DockPanel();
-            if (photo) body.Children.Add(PhotoButton(item));
-            var details = new StackPanel { VerticalAlignment=VerticalAlignment.Center };
+            var details = new StackPanel();
             if (caption!=null) details.Children.Add(caption);
+            if (photo)
+            {
+                var preview=PhotoButton(item);
+                if (caption!=null) preview.Margin=new Thickness(0,6,0,2);
+                details.Children.Add(preview);
+            }
             if (!IsTrashed(item))
                 foreach(var target in links)
-                    details.Children.Add(ReferenceButton(target,caption!=null,item.Done));
+                    details.Children.Add(ReferenceButton(target,caption!=null,item.Done,details));
             if (item.Files!=null)
                 foreach(var path in item.Files)
                     details.Children.Add(ReferenceButton(new NoteReference(path,null),caption!=null,item.Done));
-            body.Children.Add(details);
-            return body;
+            return details;
         }
 
         internal ContextMenu ReferenceMenu(NoteReference[] targets, bool copy)
