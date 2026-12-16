@@ -68,12 +68,7 @@ namespace Blink
             signature.Children.Add(new Image { Source=Mascot.Face, Width=21, Height=21, Margin=new Thickness(0,0,7,0) });
             signature.Children.Add(new TextBlock { Text=(string)about.Content, VerticalAlignment=VerticalAlignment.Center });
             about.Content=signature;
-            about.Click+=(s,e)=>{
-                var menu=NewMenu();
-                AddChoice(menu,"查看更新",()=>VisitProject("/blob/main/CHANGELOG.md"));
-                AddChoice(menu,"反馈问题",()=>VisitProject("/issues/new"));
-                menu.PlacementTarget=about; menu.Placement=PlacementMode.Top;menu.IsOpen=true;
-            };
+            about.Click+=(s,e)=>OpenMenu(VersionMenu(),about,alignRight:true,above:true);
             about.SetResourceReference(Control.ForegroundProperty,"Quiet");
             about.FontSize=12;
             DockPanel.SetDock(about,Dock.Right);footer.Children.Add(about);
@@ -98,6 +93,14 @@ namespace Blink
             if (settingsStatus==null) { if(error) Notice(text); return; }
             settingsStatus.Foreground=error?WarningInk:Quiet;
             settingsStatus.Text=text;
+        }
+
+        internal ContextMenu VersionMenu()
+        {
+            var menu=NewMenu();
+            AddChoice(menu,"查看更新",()=>VisitProject("/blob/main/CHANGELOG.md"));
+            AddChoice(menu,"反馈问题",()=>VisitProject("/issues/new"));
+            return menu;
         }
 
         private void VisitProject(string path)

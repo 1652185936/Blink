@@ -35,6 +35,8 @@ namespace Blink
 
         public Panel(LocalStore storage, bool previewTest, Func<Window,Rect> workArea = null)
         {
+            // The hosting Popup reads its animation from the application, outside the menu's resource scope.
+            Application.Current.Resources[SystemParameters.MenuPopupAnimationKey] = PopupAnimation.None;
             this.workArea = workArea;
             if (!previewTest) this.workArea = Desktop.WorkArea;
             store = storage;
@@ -53,11 +55,13 @@ namespace Blink
             query = Get<TextBox>("Query");
             Get<Image>("Welcome").Source = Mascot.Flight;
             ApplyAppearance();
+            BindTextMenu(input);
+            BindTextMenu(query);
             InitEdge();
             Window.SourceInitialized += delegate {
                 if (previewTest) { Window.Left = -12000; Window.Top = -12000; return; }
                 Desktop.Place(Window, Book.Left, Book.Top);
-                desktop = new Desktop(Window, Summon, () => Window.Close(), OpenSettings, Book.Shortcut);
+                desktop = new Desktop(Window, Summon, ShowTrayMenu, Book.Shortcut);
                 Microsoft.Win32.SystemEvents.DisplaySettingsChanged += OnDisplayChange;
                 Microsoft.Win32.SystemEvents.UserPreferenceChanged += OnPreferenceChange;
                 if (!desktop.HotkeyReady) Notice("快捷键已被占用，可从托盘打开。");
@@ -98,12 +102,7 @@ namespace Blink
             InitCalendar();
             WireDateActions();
             Click("Find", () => Search(!query.IsVisible));
-            Click("Library", () => {
-                var menu = LibraryMenu();
-                menu.PlacementTarget = Btn("Library");
-                menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
-                menu.IsOpen = true;
-            });
+            Click("Library", () => OpenMenu(LibraryMenu(),Btn("Library")));
             Click("CloseSearch", () => Search(false));
             Click("HideToTray", () => {
                 if (Book.ExitOnClose) { Window.Close(); return; }

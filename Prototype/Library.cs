@@ -4,7 +4,6 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Shapes;
 
@@ -41,45 +40,26 @@ namespace Blink
             FocusInput();
         }
 
-        ContextMenu NewMenu()
-        {
-            var menu = new ContextMenu {
-                FontFamily = root.GetValue(TextBlock.FontFamilyProperty) as FontFamily, FontSize=13,
-                Background=Surface, Foreground=Light, BorderBrush=Line, Padding=new Thickness(4)
-            };
-            menu.Resources["Selected"] = SelectedColor;
-            menu.Opened += (s,e) => BeginInteraction();
-            menu.Closed += (s,e) => EndInteraction();
-            return menu;
-        }
-
-        MenuItem AddChoice(ContextMenu menu, string title, Action action)
-        {
-            var button = new MenuItem { Header = title, Foreground=Light, Background=Surface,
-                Template=(ControlTemplate)root.Resources["MenuChoice"] };
-            button.Click += (s,e) => action();
-            menu.Items.Add(button);
-            return button;
-        }
-
         internal ContextMenu LibraryMenu()
         {
             var menu = NewMenu();
+            menu.MinWidth=190;
+            var arrow=Get<Path>("LibraryArrow");
+            menu.Opened+=(s,e)=>arrow.RenderTransform=new RotateTransform(180);
+            menu.Closed+=(s,e)=>arrow.RenderTransform=Transform.Identity;
             foreach(Shelf key in Enum.GetValues(typeof(Shelf))) {
                 var name = key == Shelf.Inbox ? "全部记录" : ShelfLabel(key);
                 var choice = AddChoice(menu,name,()=>OpenShelf(key));
                 choice.Tag = key;
                 var active = key == shelf && !calendarOpen;
-                var color = active ? Accent : Light;
-                var line = new DockPanel {Width=128};
-                var total = new TextBlock {Text=ShelfItems(key).Count().ToString(), Foreground=active?Accent:Quiet, FontSize=12};
-                DockPanel.SetDock(total, Dock.Right); line.Children.Add(total);
-                line.Children.Add(new TextBlock {Text=name, Foreground=color});
-                choice.Header = line;
-                AutomationProperties.SetName(choice, name);
+                if (active) { choice.Foreground=Accent; choice.FontWeight=FontWeights.SemiBold; }
+                choice.Icon = MenuGlyph(key==Shelf.Inbox?ListMark:key==Shelf.Starred?StarMark:
+                    key==Shelf.Archive?ArchiveMark:TrashMark,active?Accent:MenuInk);
+                choice.InputGestureText=ShelfItems(key).Count().ToString();
+                AutomationProperties.SetName(choice, name + "，" + choice.InputGestureText + " 条");
             }
-            menu.Items.Add(new Separator {Background=Line,Margin=new Thickness(6,4,6,4)});
-            AddChoice(menu,"设置",OpenSettings);
+            AddDivider(menu);
+            AddSettingsChoice(menu,OpenSettings);
             return menu;
         }
 
@@ -143,6 +123,7 @@ namespace Blink
             AddChoice(menu,"复制文字",()=> {
                 try { Clipboard.SetText(item.Text); } catch (Exception) { Notice("剪贴板正忙，请重试。"); }
             });
+            AddDivider(menu);
             if (IsTrashed(item)) AddChoice(menu,"永久删除",()=>Purge(item)).Foreground=WarningInk;
             else AddChoice(menu,"移到回收站",()=>PutAway(item,true,true));
             var body = new StackPanel {Margin=new Thickness(0,5,6,0)};

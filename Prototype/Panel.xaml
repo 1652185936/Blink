@@ -18,15 +18,63 @@
         <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Rail" Property="Opacity" Value=".42"/></Trigger>
       </ControlTemplate.Triggers>
     </ControlTemplate>
+    <Style x:Key="KeyboardRing" TargetType="Control">
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Control">
+            <Border Margin="1" CornerRadius="7" BorderThickness="1" BorderBrush="{DynamicResource Accent}"/>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style TargetType="ToggleButton">
+      <Setter Property="FocusVisualStyle" Value="{StaticResource KeyboardRing}"/>
+    </Style>
+    <ControlTemplate x:Key="MenuSurface" TargetType="ContextMenu">
+      <Grid Margin="6" SnapsToDevicePixels="True">
+        <Border Background="{TemplateBinding Background}" CornerRadius="12">
+          <Border.Effect>
+            <DropShadowEffect Color="Black" Opacity="0.22" BlurRadius="8" ShadowDepth="2" Direction="270"/>
+          </Border.Effect>
+        </Border>
+        <Border x:Name="MenuPanel" Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"
+                Padding="{TemplateBinding Padding}" CornerRadius="12">
+          <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto"
+                        CanContentScroll="True" Focusable="False" BorderThickness="0" Padding="0">
+            <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle" />
+          </ScrollViewer>
+        </Border>
+      </Grid>
+    </ControlTemplate>
+    <ControlTemplate x:Key="MenuDivider" TargetType="Separator">
+      <Border Height="1" Background="{TemplateBinding Background}" SnapsToDevicePixels="True"/>
+    </ControlTemplate>
     <ControlTemplate x:Key="MenuChoice" TargetType="MenuItem">
-      <Border x:Name="Item" Background="{TemplateBinding Background}" Padding="14,7" CornerRadius="6">
-        <ContentPresenter ContentSource="Header"/>
+      <Border x:Name="Item" Background="Transparent" Padding="10,6" MinHeight="33" CornerRadius="7"
+              TextElement.Foreground="{TemplateBinding Foreground}" SnapsToDevicePixels="True">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/>
+          </Grid.ColumnDefinitions>
+          <ContentPresenter x:Name="Mark" ContentSource="Icon" Width="16" Height="16"
+                            Margin="0,0,10,0" VerticalAlignment="Center"/>
+          <ContentPresenter Grid.Column="1" ContentSource="Header" VerticalAlignment="Center"
+                            HorizontalAlignment="Stretch" RecognizesAccessKey="True"/>
+          <TextBlock x:Name="Detail" Grid.Column="2" Text="{TemplateBinding InputGestureText}" Foreground="{DynamicResource MenuQuiet}"
+                     FontSize="12" FontWeight="Normal" Margin="20,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+        </Grid>
       </Border>
       <ControlTemplate.Triggers>
+        <Trigger Property="Icon" Value="{x:Null}"><Setter TargetName="Mark" Property="Visibility" Value="Collapsed"/></Trigger>
+        <Trigger Property="InputGestureText" Value=""><Setter TargetName="Detail" Property="Visibility" Value="Collapsed"/></Trigger>
+        <Trigger Property="InputGestureText" Value="{x:Null}"><Setter TargetName="Detail" Property="Visibility" Value="Collapsed"/></Trigger>
         <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="Item" Property="Background" Value="{DynamicResource Selected}"/></Trigger>
+        <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Item" Property="Opacity" Value="0.48"/></Trigger>
       </ControlTemplate.Triggers>
     </ControlTemplate>
     <Style TargetType="Button">
+      <Setter Property="FocusVisualStyle" Value="{StaticResource KeyboardRing}"/>
       <Setter Property="Foreground" Value="{DynamicResource Text}"/>
       <Setter Property="Background" Value="Transparent"/>
       <Setter Property="Cursor" Value="Hand"/>
@@ -105,7 +153,8 @@
         <StackPanel Orientation="Horizontal">
           <TextBlock x:Name="Heading" FontSize="16" Foreground="{DynamicResource Text}" FontWeight="SemiBold" Text="闪记"/>
           <TextBlock x:Name="Count" Margin="8,0,0,0" FontSize="14" VerticalAlignment="Center" Foreground="{DynamicResource Accent}"/>
-          <Path Margin="8,1,0,0" VerticalAlignment="Center" StrokeThickness="1.25" Data="M1,1 L5,5 9,1"/>
+          <Path x:Name="LibraryArrow" Margin="8,1,0,0" VerticalAlignment="Center" StrokeThickness="1.25" Data="M1,1 L5,5 9,1"
+                RenderTransformOrigin="0.5,0.5"/>
         </StackPanel>
       </Button>
       <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">

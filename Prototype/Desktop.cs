@@ -25,14 +25,13 @@ namespace Blink
         private readonly HwndSource source;
         private readonly Action summon;
         private readonly Forms.NotifyIcon tray;
-        private readonly Forms.ContextMenu menu;
         private readonly Drawing.Icon icon;
         private readonly System.IO.Stream iconStream;
         private bool disposed;
 
         public bool HotkeyReady { get; private set; }
 
-        public Desktop(Window owner, Action summon, Action quit, Action settings, string shortcut)
+        public Desktop(Window owner, Action summon, Action trayMenu, string shortcut)
         {
             this.summon = summon;
             source = HwndSource.FromHwnd(new WindowInteropHelper(owner).Handle);
@@ -41,25 +40,19 @@ namespace Blink
 
             iconStream = Mascot.OpenIcon();
             icon = new Drawing.Icon(iconStream, Forms.SystemInformation.SmallIconSize);
-            menu = new Forms.ContextMenu(new[]
-            {
-                new Forms.MenuItem("打开 " + Program.DisplayName, delegate { summon(); }) { DefaultItem = true },
-                new Forms.MenuItem("设置", delegate { summon(); settings(); }),
-                new Forms.MenuItem("退出闪记", delegate { quit(); })
-            });
             source.AddHook(OnMessage);
             ChangeHotkey(shortcut);
             tray = new Forms.NotifyIcon
             {
                 Icon = icon,
                 Text = Program.DisplayName,
-                ContextMenu = menu,
                 Visible = true
             };
             tray.MouseClick += delegate(object sender, Forms.MouseEventArgs e)
             {
                 if (e.Button == Forms.MouseButtons.Left) summon();
             };
+            tray.MouseUp += (s,e) => { if (e.Button == Forms.MouseButtons.Right && !disposed) trayMenu(); };
         }
 
         internal bool ChangeHotkey(string shortcut)
@@ -97,7 +90,6 @@ namespace Blink
             HotkeyReady = false;
             tray.Visible = false;
             tray.Dispose();
-            menu.Dispose();
             icon.Dispose();
             iconStream.Dispose();
         }

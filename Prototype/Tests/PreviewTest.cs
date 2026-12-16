@@ -493,6 +493,7 @@ namespace Blink
                 p.Window.Close(); p.Dispose();
                 CheckFeatures(folder);
                 CheckLibrary(Path.Combine(folder,"library"));
+                CheckMenus(Path.Combine(folder,"menus"));
                 CheckSettings(Path.Combine(folder,"settings"));
                 CheckHeight(Path.Combine(folder,"height"));
                 CheckEdge(Path.Combine(folder,"edge"));

@@ -230,6 +230,7 @@ namespace Blink
                 CaretBrush = Accent, MaxHeight = 92, VerticalScrollBarVisibility = ScrollBarVisibility.Auto
             };
             stepInput = editor;
+            BindTextMenu(editor);
             AutomationProperties.SetName(editor, step == null ? "添加子任务" : "修改子任务");
             Action<bool> complete = commit =>
             {
@@ -251,6 +252,7 @@ namespace Blink
             editor.LostKeyboardFocus += (s, e) =>
             {
                 if (editor != stepInput) return;
+                if (editor.ContextMenu?.IsOpen==true || e.NewFocus is ContextMenu || e.NewFocus is MenuItem) return;
                 FinishStep(true);
                 // Do not remove a button between its MouseDown and Click events.
                 Action redraw = () => editor.Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>

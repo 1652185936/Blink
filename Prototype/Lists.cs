@@ -210,8 +210,7 @@ namespace Blink
                 VerticalAlignment=VerticalAlignment.Top,Margin=new Thickness(1,7,0,0),
                 Content=new Path {Stroke=Quiet,StrokeThickness=2.5,Data=Geometry.Parse("M1,3 h0.1 M6,3 h0.1 M11,3 h0.1")} };
             AutomationProperties.SetName(more, "更多操作");
-            more.Click+=(s,e)=>{var menu=Options(item); menu.PlacementTarget=more;
-                menu.Placement=System.Windows.Controls.Primitives.PlacementMode.Bottom; menu.IsOpen=true;};
+            more.Click+=(s,e)=>OpenMenu(Options(item),more,alignRight:true);
             DockPanel.SetDock(more,Dock.Right); body.Children.Add(more);
             if (!string.IsNullOrEmpty(item.Image))
             {
@@ -290,8 +289,9 @@ namespace Blink
             add("复制文字", () => {
                 try { Clipboard.SetText(item.Text); } catch (Exception) { Notice("剪贴板正忙，请重试。"); }
             });
+            AddDivider(menu);
             add("归档", () => PutAway(item, true, false));
-            add("移到回收站", () => PutAway(item, false, true));
+            AddChoice(menu,"移到回收站", () => PutAway(item, false, true)).Foreground=WarningInk;
             return menu;
         }
     }

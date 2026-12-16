@@ -7,7 +7,6 @@ using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 
 namespace Blink
@@ -108,6 +107,11 @@ namespace Blink
 
         void ShowReferences(Button button, NoteReference[] targets, bool copy)
         {
+            OpenMenu(ReferenceMenu(targets,copy),button);
+        }
+
+        internal ContextMenu ReferenceMenu(NoteReference[] targets, bool copy)
+        {
             var menu = NewMenu();
             foreach (var target in targets)
             {
@@ -120,9 +124,7 @@ namespace Blink
                 option.Header = new TextBlock { Text = verb + "  " + target.Text, MaxWidth = 300,
                     TextTrimming = TextTrimming.CharacterEllipsis };
             }
-            menu.PlacementTarget = button;
-            menu.Placement = PlacementMode.Bottom;
-            menu.IsOpen = true;
+            return menu;
         }
 
         void OpenReference(NoteReference target)

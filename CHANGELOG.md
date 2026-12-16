@@ -1,8 +1,15 @@
 # 闪记 Blink 更新记录
 
+## 0.2.2 · 2026-12-16
+
+[Windows 安装包](https://github.com/1652185936/Blink/raw/refs/heads/main/Preview/Blink-Setup-0.2.2.msi) · [免安装版](https://github.com/1652185936/Blink/raw/refs/heads/main/Preview/Blink.exe)
+
+- 统一清单切换、记录、归档、回收站、链接、输入框、版本和托盘菜单。移除左侧系统灰条和默认虚线框。
+- 菜单在深色和浅色模式下都使用实色背景。调低主窗不透明度时，菜单仍能盖住下面的文字。
+
 ## 0.2.1 · 2026-12-16
 
-[Windows 安装包](https://github.com/1652185936/Blink/raw/refs/heads/main/Preview/Blink-Setup-0.2.1.msi) · [免安装版](https://github.com/1652185936/Blink/raw/refs/heads/main/Preview/Blink.exe)
+[Windows 安装包](https://github.com/1652185936/Blink/raw/refs/tags/v0.2.1/Preview/Blink-Setup-0.2.1.msi) · [免安装版](https://github.com/1652185936/Blink/raw/refs/tags/v0.2.1/Preview/Blink.exe)
 
 - 小飞鼠「眨眨」成为闪记的吉祥物。大图标采用滑翔姿势，托盘小图标采用眨眼头像。
 - 在空清单和设置页可以看到眨眨，写下第一条记录后清单恢复原有布局。
