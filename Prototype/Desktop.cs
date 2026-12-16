@@ -120,6 +120,15 @@ namespace Blink
             return ScreenBounds(screen, VisualTreeHelper.GetDpi(w));
         }
 
+        internal static void CenterDialog(Window dialog, Rect area, double width, double height)
+        {
+            dialog.WindowStartupLocation = WindowStartupLocation.Manual;
+            dialog.Width = Math.Min(area.Width, width);
+            dialog.Height = Math.Min(area.Height, height);
+            dialog.Left = area.Left + (area.Width - dialog.Width) / 2;
+            dialog.Top = area.Top + (area.Height - dialog.Height) / 2;
+        }
+
         public static void Dock(Window w)
         {
             Fit(w, WorkArea(w), double.NaN, double.NaN);

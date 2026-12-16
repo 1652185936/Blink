@@ -1,8 +1,15 @@
 # 闪记 Blink 更新记录
 
+## 0.2.5 · 2026-12-16
+
+[Windows 安装包](https://github.com/1652185936/Blink/raw/refs/heads/main/Preview/Blink-Setup-0.2.5.msi) · [免安装版](https://github.com/1652185936/Blink/raw/refs/heads/main/Preview/Blink.exe)
+
+- 图片预览在闪记所在屏幕居中打开，按可用空间等比放大，保留完整画面。
+- 设置窗口默认尺寸增至 640 × 580，放大字号和控件，支持拖动右下角调整大小。
+
 ## 0.2.4 · 2026-12-16
 
-[Windows 安装包](https://github.com/1652185936/Blink/raw/refs/heads/main/Preview/Blink-Setup-0.2.4.msi) · [免安装版](https://github.com/1652185936/Blink/raw/refs/heads/main/Preview/Blink.exe)
+[Windows 安装包](https://github.com/1652185936/Blink/raw/refs/tags/v0.2.4/Preview/Blink-Setup-0.2.4.msi) · [免安装版](https://github.com/1652185936/Blink/raw/refs/tags/v0.2.4/Preview/Blink.exe)
 
 - 支持粘贴一个或多个本地文件、文件夹，显示图标和名称。点击文件定位到原文件，点击文件夹直接进入。
 - 图片在清单里显示缩略图。网址收成短地址，点击、复制和编辑时保留完整内容。

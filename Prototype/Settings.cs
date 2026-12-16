@@ -23,45 +23,53 @@ namespace Blink
         {
             if (settingsWindow!=null) { settingsWindow.Activate(); return; }
             FinishStep(true);
-            var area = Desktop.WorkArea(Window);
             var window = CreateSettings();
             window.Owner = Window;
-            window.Width = Math.Min(window.Width, area.Width);
-            window.Height = Math.Min(window.Height, area.Height);
-            window.Left = Math.Max(area.Left,Math.Min(Window.Left+(Window.Width-window.Width)/2, area.Right-window.Width));
-            window.Top = Math.Max(area.Top,Math.Min(Window.Top+(Window.Height-window.Height)/2, area.Bottom-window.Height));
             DuringInteraction(() => window.ShowDialog());
             FocusInput();
         }
 
-        internal Window CreateSettings()
+        internal Window CreateSettings(Rect? workBounds=null)
         {
             settingsPage = 0;
-            var shell = new DockPanel { Margin=new Thickness(23,12,23,10) };
-            var frame = new Border {Margin=new Thickness(8),CornerRadius=new CornerRadius(18),BorderThickness=new Thickness(1),Child=shell,
+            var area=workBounds ?? Desktop.WorkArea(Window);
+            var shell = new DockPanel { Margin=new Thickness(30,16,30,12) };
+            var surface = new Grid();
+            surface.Children.Add(shell);
+            var frame = new Border {Margin=new Thickness(8),CornerRadius=new CornerRadius(18),BorderThickness=new Thickness(1),Child=surface,
                 Effect=new System.Windows.Media.Effects.DropShadowEffect{Opacity=.3,BlurRadius=9,ShadowDepth=2}};
             frame.SetResourceReference(Border.BackgroundProperty,"Page");
             frame.SetResourceReference(Border.BorderBrushProperty,"Line");
             var win = settingsWindow = new Window {
-                Title="闪记设置", Width=438,Height=458, ResizeMode=ResizeMode.NoResize, ShowInTaskbar=false,
+                Title="闪记设置", ResizeMode=ResizeMode.CanResize, ShowInTaskbar=false,
+                MinWidth=Math.Min(440,area.Width),MinHeight=Math.Min(340,area.Height),
                 WindowStyle=WindowStyle.None, AllowsTransparency=true, Background=Brushes.Transparent,Content=frame,
-                FontFamily=root.GetValue(TextBlock.FontFamilyProperty) as FontFamily, FontSize=14, UseLayoutRounding=true,
-                WindowStartupLocation=WindowStartupLocation.Manual
+                FontFamily=root.GetValue(TextBlock.FontFamilyProperty) as FontFamily, FontSize=16, UseLayoutRounding=true
             };
+            Desktop.CenterDialog(win,area,640,580);
             win.Resources.MergedDictionaries.Add(root.Resources);
-            var heading = new DockPanel { Background=Brushes.Transparent, Height=45 };
+            var grip = new Thumb { Tag="SettingsResize", Width=21, Height=21, Margin=new Thickness(0,0,5,5),
+                HorizontalAlignment=HorizontalAlignment.Right,VerticalAlignment=VerticalAlignment.Bottom,
+                Template=(ControlTemplate)root.Resources["SettingsResize"],Cursor=Cursors.SizeNWSE,Focusable=false };
+            AutomationProperties.SetName(grip,"调整设置窗口大小");
+            grip.DragDelta+=(s,e)=>{
+                win.Width=Math.Max(win.MinWidth,win.Width+e.HorizontalChange);
+                win.Height=Math.Max(win.MinHeight,win.Height+e.VerticalChange);
+            };
+            surface.Children.Add(grip);
+            var heading = new DockPanel { Background=Brushes.Transparent, Height=54 };
             heading.MouseLeftButtonDown+=(s,e)=>{ if(e.LeftButton==MouseButtonState.Pressed) win.DragMove(); };
             var close = ActionButton("关闭",()=>win.Close());
             close.Margin=new Thickness(0,0,-8,0);
             close.Content = new Path {Data=Geometry.Parse("M1,1 L13,13 M13,1 L1,13")};
             DockPanel.SetDock(close,Dock.Right); heading.Children.Add(close);
-            var title=new TextBlock{Text="设置",FontWeight=FontWeights.SemiBold,FontSize=19,VerticalAlignment=VerticalAlignment.Center};
+            var title=new TextBlock{Text="设置",FontWeight=FontWeights.SemiBold,FontSize=23,VerticalAlignment=VerticalAlignment.Center};
             title.SetResourceReference(TextBlock.ForegroundProperty,"Text");
             heading.Children.Add(title);
             DockPanel.SetDock(heading,Dock.Top);shell.Children.Add(heading);
-            settingsTabs=new StackPanel {Orientation=Orientation.Horizontal, Margin=new Thickness(0,4,0,4)};
+            settingsTabs=new StackPanel {Orientation=Orientation.Horizontal, Margin=new Thickness(0,4,0,8)};
             DockPanel.SetDock(settingsTabs,Dock.Top);shell.Children.Add(settingsTabs);
-            var footer=new DockPanel{Height=38};
+            var footer=new DockPanel{Height=44};
             var version=typeof(Program).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>().InformationalVersion;
             var about=ActionButton("闪记 Blink   v"+version,null);
             var signature=new StackPanel { Orientation=Orientation.Horizontal };
@@ -70,13 +78,13 @@ namespace Blink
             about.Content=signature;
             about.Click+=(s,e)=>OpenMenu(VersionMenu(),about,alignRight:true,above:true);
             about.SetResourceReference(Control.ForegroundProperty,"Quiet");
-            about.FontSize=12;
+            about.FontSize=13;
             DockPanel.SetDock(about,Dock.Right);footer.Children.Add(about);
-            settingsStatus = new TextBlock {FontSize=12,VerticalAlignment=VerticalAlignment.Center,TextWrapping=TextWrapping.Wrap,MaxHeight=38};
+            settingsStatus = new TextBlock {FontSize=13,VerticalAlignment=VerticalAlignment.Center,TextWrapping=TextWrapping.Wrap,MaxHeight=44};
             footer.Children.Add(settingsStatus);
             DockPanel.SetDock(footer,Dock.Bottom);shell.Children.Add(footer);
             settingsBody = new StackPanel {Margin=new Thickness(0,2,5,0)};
-            shell.Children.Add(new ScrollViewer{Content=settingsBody,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,
+            shell.Children.Add(new ScrollViewer{Tag="SettingsScroll",Content=settingsBody,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,
                 HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled,Focusable=false});
             win.PreviewKeyDown += SettingsKey;
             win.Deactivated += (s,e)=>CancelRecording();
@@ -111,7 +119,7 @@ namespace Blink
 
         private Button ActionButton(string title,Action action)
         {
-            var button = new Button{Content=title,FontSize=13,Foreground=Accent,Tag=title,MinHeight=31};
+            var button = new Button{Content=title,FontSize=15,Foreground=Accent,Tag=title,MinHeight=36};
             AutomationProperties.SetName(button,title);
             if (action!=null) button.Click+=(s,e)=>action();
             return button;
@@ -119,13 +127,13 @@ namespace Blink
 
         private void Setting(string name, FrameworkElement control,string hint=null)
         {
-            var row=new DockPanel{MinHeight=hint==null?49:settingsPage==3?55:62,LastChildFill=true};
+            var row=new DockPanel{MinHeight=settingsPage==3?72:hint==null?76:84,LastChildFill=true};
             control.VerticalAlignment=VerticalAlignment.Center;
             control.Margin=new Thickness(10,0,0,0);
             DockPanel.SetDock(control,Dock.Right); row.Children.Add(control);
             var words=new StackPanel{VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(0,6,0,6)};
-            words.Children.Add(new TextBlock{Text=name,Foreground=Light,FontSize=14,TextWrapping=TextWrapping.Wrap});
-            if(hint!=null) words.Children.Add(new TextBlock{Text=hint,Foreground=Quiet,FontSize=12,Margin=new Thickness(0,3,0,0),TextWrapping=TextWrapping.Wrap});
+            words.Children.Add(new TextBlock{Text=name,Foreground=Light,FontSize=16,TextWrapping=TextWrapping.Wrap});
+            if(hint!=null) words.Children.Add(new TextBlock{Text=hint,Foreground=Quiet,FontSize=14,Margin=new Thickness(0,4,0,0),TextWrapping=TextWrapping.Wrap});
             row.Children.Add(words);
             settingsBody.Children.Add(row);
             settingsBody.Children.Add(new Border {Height=1, Background=Line});
@@ -157,7 +165,7 @@ namespace Blink
                 int which=i;
                 var b=ActionButton(labels[i],()=>change(which));
                 b.Foreground=which==active?Light:Quiet;
-                b.MinHeight=28; b.MinWidth=36; b.Padding=new Thickness(10,0,10,0);
+                b.MinHeight=34; b.MinWidth=42; b.Padding=new Thickness(12,0,12,0);
                 if (which==active) b.FontWeight=FontWeights.SemiBold;
                 strip.Children.Add(new Border{Child=b,Background=which==active?SelectedColor:Brushes.Transparent,CornerRadius=new CornerRadius(7)});
             }
@@ -173,9 +181,9 @@ namespace Blink
                 int index=i;
                 bool active=i==settingsPage;
                 var tab=ActionButton(labels[i],()=>{settingsPage=index; RefreshSettings();});
-                tab.FontSize=14;tab.Foreground=active?Accent:Quiet;
+                tab.FontSize=16;tab.Foreground=active?Accent:Quiet;
                 tab.FontWeight=active?FontWeights.SemiBold:FontWeights.Normal;
-                settingsTabs.Children.Add(new Border{Child=tab,Margin=new Thickness(0,0,23,0),
+                settingsTabs.Children.Add(new Border{Child=tab,Margin=new Thickness(0,0,32,0),
                     BorderThickness=new Thickness(0,0,0,2),BorderBrush=active?Accent:Brushes.Transparent});
             }
             Status("");
@@ -255,7 +263,8 @@ namespace Blink
             for (int i=0;i<4;i++) {
                 int which=i;
                 var dot=ActionButton(names[i],()=>{ Book.AccentColor=colors[which]; SavePreference(true); });
-                var circle=new Grid{Width=24,Height=24};
+                var circle=new Grid{Width=28,Height=28};
+                dot.MinWidth=40;
                 circle.Children.Add(new Ellipse{Fill=Ink(values[i])});
                 if ((Book.AccentColor??"Amber")==colors[i]) circle.Children.Add(new Path{Data=Geometry.Parse("M1,6 L5,10 12,2"),
                     Stroke=Ink("#111111"),StrokeThickness=1.8,HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center});

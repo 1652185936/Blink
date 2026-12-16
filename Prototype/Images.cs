@@ -128,19 +128,29 @@ namespace Blink
             ComposerChanged();
             if (!changing) FocusInput();
         }
+        internal Window CreatePicturePreview(BitmapSource picture, Rect area)
+        {
+            var frame = SystemParameters.WindowNonClientFrameThickness;
+            double border = frame.Left + frame.Right, title = frame.Top + frame.Bottom;
+            // Fit the image in the current monitor, including small and high-DPI originals.
+            double scale = Math.Min((area.Width * .90 - border) / picture.Width,
+                                    (area.Height * .90 - title) / picture.Height);
+            var preview = new Window {
+                Owner=Window, Title="图片预览", Background=Ink("#101113"),
+                ResizeMode=ResizeMode.CanResize,
+                Content=new Image { Source=picture, Stretch=Stretch.Uniform, StretchDirection=StretchDirection.Both }
+            };
+            Desktop.CenterDialog(preview,area,Math.Max(420,picture.Width*scale+border),
+                Math.Max(300,picture.Height*scale+title));
+            preview.PreviewKeyDown += (s,e) => { if(e.Key == Key.Escape) preview.Close(); };
+            return preview;
+        }
+
         void Preview(string name)
         {
             try
             {
-                var pic = ReadBitmap(store.ImagePath(name));
-                var preview = new Window {
-                    Owner=Window, Title="图片预览", Background=Ink("#101113"),
-                    WindowStartupLocation = WindowStartupLocation.CenterOwner,
-                    Width=Math.Min(SystemParameters.WorkArea.Width*0.82, Math.Max(340,pic.Width+20)),
-                    Height=Math.Min(SystemParameters.WorkArea.Height*0.82,Math.Max(220,pic.Height+50)),
-                    Content=new Image { Source=pic, Stretch=Stretch.Uniform }
-                };
-                preview.PreviewKeyDown += (s,e) => { if(e.Key == Key.Escape) preview.Close(); };
+                var preview = CreatePicturePreview(ReadBitmap(store.ImagePath(name)),Desktop.WorkArea(Window));
                 DuringInteraction(() => preview.ShowDialog());
             }
             catch (Exception) { Notice("图片已丢失或无法打开。"); }

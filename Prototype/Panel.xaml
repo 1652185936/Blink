@@ -5,8 +5,8 @@
   <Grid.Resources>
     <ControlTemplate x:Key="Switch" TargetType="ToggleButton">
       <Border Background="Transparent" Padding="1,6">
-        <Border x:Name="Rail" Width="36" Height="21" CornerRadius="11" Background="{DynamicResource Selected}">
-          <Ellipse x:Name="Knob" Margin="3" Width="15" Height="15" HorizontalAlignment="Left" Fill="{DynamicResource Icon}"/>
+        <Border x:Name="Rail" Width="42" Height="24" CornerRadius="12" Background="{DynamicResource Selected}">
+          <Ellipse x:Name="Knob" Margin="3" Width="18" Height="18" HorizontalAlignment="Left" Fill="{DynamicResource Icon}"/>
         </Border>
       </Border>
       <ControlTemplate.Triggers>
@@ -17,6 +17,12 @@
         </Trigger>
         <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Rail" Property="Opacity" Value=".42"/></Trigger>
       </ControlTemplate.Triggers>
+    </ControlTemplate>
+    <ControlTemplate x:Key="SettingsResize" TargetType="Thumb">
+      <Grid Background="Transparent">
+        <Path Data="M4,14 L14,4 M10,14 L14,10" Stroke="{DynamicResource Quiet}"
+              StrokeThickness="1.25" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+      </Grid>
     </ControlTemplate>
     <Style x:Key="KeyboardRing" TargetType="Control">
       <Setter Property="Template">

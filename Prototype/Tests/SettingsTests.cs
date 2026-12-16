@@ -15,6 +15,7 @@ namespace Blink
             var storage=new LocalStore(folder);
             p=new Panel(storage,true);
             p.Window.Show();Flush();
+            CheckPreviewSize();
             Check(Preferences.ReadShortcut(null,out var d) && d.Key==Key.Space &&
                 d.Modifiers==(ModifierKeys.Control|ModifierKeys.Alt) &&
                 Preferences.ReadShortcut("Ctrl+Shift+K",out _) && !Preferences.ReadShortcut("K",out _), "custom shortcut validation");
@@ -25,9 +26,25 @@ namespace Blink
             Get<TextBox>("Input").Text="明天下午三点去取样";
             var saved=Path.Combine(folder,"check.zip");
             storage.Backup(p.Book,saved);
-            var win=p.CreateSettings();
+            var smallArea=new Rect(-520,-120,520,420);
+            var small=p.CreateSettings(smallArea);
+            Check(smallArea.Contains(new Rect(small.Left,small.Top,small.Width,small.Height)),
+                "settings stays inside a small secondary display");
+            small.Close();
+            var win=p.CreateSettings(new Rect(0,0,1440,900));
+            Check(win.Width==640 && win.Height==580 && win.Left==400 && win.Top==160,
+                "settings is enlarged and centered on its monitor");
             win.ShowActivated=false;win.ShowInTaskbar=false;win.Left=-12000;win.Top=-12250;
             win.Show();Flush();
+            var scroll=Match<ScrollViewer>(win,"SettingsScroll").Single();
+            var grip=Match<Thumb>(win,"SettingsResize").Single();
+            void resize(double dx,double dy) {
+                grip.RaiseEvent(new DragDeltaEventArgs(dx,dy){RoutedEvent=Thumb.DragDeltaEvent});
+                Flush();win.UpdateLayout();
+            }
+            resize(90,40);
+            Check(win.Width==730 && win.Height==620,"settings corner resizes in both directions");
+            resize(-90,-40);
             void select(string name) {Click(Match<Button>(win,name).Single());win.UpdateLayout();}
             void toggle(string name) {
                 var b=Match<ToggleButton>(win,name).Single();
@@ -47,6 +64,10 @@ namespace Blink
             Capture("light");
             Hit("Calendar");Capture("light-calendar");Hit("Calendar");
             select("数据");Capture("data",win);
+            Check(scroll.ScrollableHeight<1.5,"all five data settings fit at the new default size");
+            resize(-160,-180);
+            Check(scroll.ScrollableHeight>0,"short settings window keeps all controls reachable");
+            resize(160,180);
             Check(Match<Button>(win,"保存 ZIP").Any() && Match<Button>(win,"导出").Any(),"backup and export entries");
             toggle("每日自动备份");
             bool written=System.Threading.SpinWait.SpinUntil(()=> Directory.Exists(storage.BackupDirectory) &&
