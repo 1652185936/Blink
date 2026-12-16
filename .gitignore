@@ -1,0 +1,11 @@
+.impeccable/
+.vs/
+bin/
+obj/
+*.user
+*.pdb
+*.exe
+!Preview/Blink.exe
+notebook.json
+notebook.bak
+Backups/

@@ -1,0 +1,90 @@
+---
+name: "闪记 Blink · Windows 桌面版"
+description: "黑色待办浮窗与暖黄月历，限 Windows 交互原型。"
+colors:
+  primary: "#FFD479"
+  primary-hover: "#FFE09D"
+  frame: "#121315"
+  composer: "#1E2024"
+  hover: "#FFFFFF"
+  ink: "#F6F6F7"
+  arrow: "#101011"
+  complete: "#545457"
+typography:
+  body:
+    fontFamily: "Segoe UI, Microsoft YaHei UI"
+    fontSize: "15px"
+    fontWeight: 400
+  input:
+    fontFamily: "Segoe UI, Microsoft YaHei UI"
+    fontSize: "15px"
+    fontWeight: 400
+  day:
+    fontFamily: "Segoe UI, Microsoft YaHei UI"
+    fontSize: "12.5px"
+    fontWeight: 400
+rounded:
+  frame: "19px"
+  composer: "18px"
+  tool: "24px"
+  day: "12px"
+spacing:
+  inset: "10px"
+  gutter: "11px"
+components:
+  toolbar-button:
+    backgroundColor: "transparent"
+    rounded: "{rounded.tool}"
+    width: "36px"
+  composer:
+    backgroundColor: "{colors.composer}"
+    rounded: "{rounded.composer}"
+    typography: "{typography.input}"
+    padding: "8px 9px"
+  send:
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.arrow}"
+    size: "35px"
+  date-picker:
+    padding: "0px 8px"
+    rounded: "{rounded.tool}"
+  day-selected:
+    backgroundColor: "{colors.primary}"
+    textColor: "#000000"
+    size: "23px"
+    rounded: "{rounded.day}"
+  day-selected-hover:
+    backgroundColor: "{colors.primary-hover}"
+---
+
+# 闪记 Blink · 界面设计
+
+## Overview
+
+**唤起就写，发一条记一件事。**
+
+闪记使用深色浮窗和暖黄色强调色。
+- 上方查看清单，底部随时输入。
+- 日期用圆底标出，完成情况看圆点。
+
+## Colors
+
+黑底衬出灰白文字。月历用暖黄圆底配黑字标出所选日，未选中的今天用黄字。日期下方有黄点表示还有待办，灰点表示全部完成，无点表示当天没有记录。
+
+## Typography
+
+西文用 Segoe UI，中文回退到 Microsoft YaHei UI。输入文字比正文略大，今天和所选日期用半粗体。
+
+## Layout
+
+初始宽度 402 DIP。高度随内容伸缩，清单和月历都可以用满当前屏幕的工作区。用户拖动顶边或右下角设定的高度单独保存，双击即可恢复自动伸缩。尺寸标记中的 1 px 对应 WPF 的 1 DIP。月历从周一开始，分七列，按实际周数排布。输入区在底部，展开时窗口尽量向上生长。长待办的手写编号独立对齐，子项缩进一层，进度条显示完成比例。
+
+## Elevation & Depth
+
+外框用细边和轻阴影与桌面分开。输入区靠稍亮的底色区分层次。
+
+## Components
+
+顶栏只保留日历、搜索、置顶和隐藏到托盘四个按钮。悬停时图标变亮，背景保持透明。日历打开和置顶生效时，对应图标显示暖黄色。控件名称供屏幕阅读器使用，悬停时不弹出提示。
+
+输入文字或附图后，发送按钮由灰色变为暖黄色。按 `Enter` 发送，焦点留在输入框。按 `Shift+Enter` 换行。选日后连续发送的待办都归入该日。
