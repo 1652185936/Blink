@@ -9,3 +9,6 @@ obj/
 notebook.json
 notebook.bak
 Backups/
+Accounts/
+sync-state.json
+login.dat

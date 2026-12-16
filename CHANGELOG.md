@@ -1,8 +1,16 @@
 # 闪记 Blink 更新记录
 
+## 0.3.0 · 2026-12-16
+
+[Windows 安装包](https://github.com/1652185936/Blink/raw/refs/heads/main/Preview/Blink-Setup-0.3.0.msi) · [免安装版](https://github.com/1652185936/Blink/raw/refs/heads/main/Preview/Blink.exe)
+
+- 在「设置 → 账号」使用邮箱验证码登录，修改昵称和头像，管理已登录设备。需先[配置自己的同步服务](Server/README.md)。
+- 默认离线使用。首次登录可选择复制本地记录，退出后回到原来的清单和草稿。
+- 账号内同步记录、子任务、日期和图片。并发编辑保留冲突副本。普通文件显示来源引用，不上传原文件。
+
 ## 0.2.11 · 2026-12-16
 
-[Windows 安装包](https://github.com/1652185936/Blink/raw/refs/heads/main/Preview/Blink-Setup-0.2.11.msi) · [免安装版](https://github.com/1652185936/Blink/raw/refs/heads/main/Preview/Blink.exe)
+[Windows 安装包](https://github.com/1652185936/Blink/raw/refs/tags/v0.2.11/Preview/Blink-Setup-0.2.11.msi) · [免安装版](https://github.com/1652185936/Blink/raw/refs/tags/v0.2.11/Preview/Blink.exe)
 
 - 详情窗口默认放大到 990 × 690 DIP。小屏自动适配当前工作区，保留手动调节。
 - 同一条记录可连续粘贴截图、批量添加图片，也可以和普通文件一起粘贴。支持逐张查看和移除。

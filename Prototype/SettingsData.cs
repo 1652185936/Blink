@@ -14,21 +14,23 @@ namespace Blink
         private void DailyBackup()
         {
             if (!Book.AutoBackup || dailyDate == DateTime.Today) return;
+            if (session!=null && Book.Items.Count==0 && !synchronizer.HasSnapshot) return;
             dailyDate=DateTime.Today;
-            var path=Path.Combine(store.BackupDirectory,"Blink-"+dailyDate.ToString("yyyyMMdd",CultureInfo.InvariantCulture)+".zip");
+            var activeStore=store;
+            var path=Path.Combine(activeStore.BackupDirectory,"Blink-"+dailyDate.ToString("yyyyMMdd",CultureInfo.InvariantCulture)+".zip");
             // Keep compression off the input thread. Read an independent snapshot of the last atomic save.
             Task.Run(() => {
                 try {
                     if (File.Exists(path)) return;
-                    Directory.CreateDirectory(store.BackupDirectory);
-                    var snapshot=new LocalStore(Path.GetDirectoryName(store.BackupDirectory));
+                    Directory.CreateDirectory(activeStore.BackupDirectory);
+                    var snapshot=new LocalStore(Path.GetDirectoryName(activeStore.BackupDirectory));
                     var book=snapshot.Load();
                     if (!string.IsNullOrEmpty(snapshot.Warning)) throw new IOException(snapshot.Warning);
                     snapshot.Backup(book,path);
                 }
                 catch (Exception ex) {
                     Window.Dispatcher.BeginInvoke(new Action(()=>{
-                        if (edgeDisposed) return;
+                        if (edgeDisposed || activeStore!=store) return;
                         dailyDate=default(DateTime);
                         Status("自动备份失败，"+ex.Message,true);
                     }));
@@ -65,6 +67,7 @@ namespace Blink
         private void SaveCopy(bool backup)
         {
             if (!ReadyForCopy()) return;
+            var owner=store;
             var dialog=new SaveFileDialog {
                 Title=backup?"备份闪记":"导出记录",
                 FileName="Blink-"+DateTime.Now.ToString("yyyyMMdd-HHmmss",CultureInfo.InvariantCulture),
@@ -73,6 +76,7 @@ namespace Blink
             };
             try {
                 if (dialog.ShowDialog(settingsWindow)!=true) return;
+                if (owner!=store) { Status("当前账号已变化，请重新选择保存位置。",true); return; }
                 if (backup) store.Backup(Book,dialog.FileName);
                 else store.Export(Book,dialog.FileName);
                 Status(backup?"备份已保存":"记录已导出");
@@ -83,11 +87,14 @@ namespace Blink
         private void RestoreCopy()
         {
             if (!ReadyForCopy()) return;
+            var owner=store;
             var dialog=new OpenFileDialog{Title="选择闪记备份", Filter="闪记备份|*.zip",CheckFileExists=true};
             try {
                 if (dialog.ShowDialog(settingsWindow)!=true) return;
-                if (MessageBox.Show(settingsWindow,"恢复将替换当前记录、回收站和草稿，保留本机设置。\n恢复前的副本会保存在数据目录的 Backups 文件夹。","从备份恢复",
+                if (MessageBox.Show(settingsWindow,"恢复将替换当前记录、回收站和草稿，保留本机设置。\n恢复前的副本会保存在数据目录的 Backups 文件夹。"+
+                    (AccountProfile==null ? "" : "\n恢复的记录也将同步到当前账号的其他设备。"),"从备份恢复",
                     MessageBoxButton.OKCancel,MessageBoxImage.Warning,MessageBoxResult.Cancel)!=MessageBoxResult.OK) return;
+                if (owner!=store) { Status("当前账号已变化，请重新选择备份。",true); return; }
                 RestoreData(dialog.FileName);
                 Status("已恢复，原数据已备份");
             }
@@ -97,6 +104,7 @@ namespace Blink
         internal void RestoreData(string source)
         {
             Book=store.Restore(Book,source);
+            QueueSync();
             dirty=false;
             draftTimer.Stop(); undoTimer.Stop(); messageAction=null; Show("Banner",false);
             expanded.Clear();

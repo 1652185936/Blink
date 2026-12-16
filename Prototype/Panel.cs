@@ -17,7 +17,7 @@ namespace Blink
         internal readonly Window Window;
         internal Notebook Book { get; private set; }
         private readonly Grid root;
-        private readonly LocalStore store;
+        private LocalStore store;
         private readonly TextBox input, query;
         private readonly DispatcherTimer draftTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(380) };
         private Desktop desktop;
@@ -42,8 +42,7 @@ namespace Blink
             Application.Current.Resources[SystemParameters.MenuPopupAnimationKey] = PopupAnimation.None;
             this.workArea = workArea;
             if (!previewTest) this.workArea = Desktop.WorkArea;
-            store = storage;
-            Book = store.Load();
+            InitAccount(storage,previewTest);
             using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("Panel.xaml"))
                 root = (Grid)XamlReader.Load(stream);
             Window = new Window {
@@ -69,6 +68,7 @@ namespace Blink
                 Microsoft.Win32.SystemEvents.UserPreferenceChanged += OnPreferenceChange;
                 if (!desktop.HotkeyReady) Notice("快捷键已被占用，可从托盘打开。");
                 if (string.IsNullOrEmpty(store.Warning)) DailyBackup();
+                QueueSync();
             };
             Window.Activated += (s,e) => RefreshToday();
             Window.ContentRendered += delegate {
@@ -270,7 +270,7 @@ namespace Blink
         {
             draftTimer.Stop();
             if (!dirty) return true;
-            try { store.Save(Book); dirty = false; DailyBackup(); return true; }
+            try { store.Save(Book); dirty = false; DailyBackup(); QueueSync(); return true; }
             catch (Exception e)
             {
                 Notice("保存失败，内容仍在窗口中。 " + e.Message, "重试", () => Save());
@@ -332,6 +332,7 @@ namespace Blink
         public void Dispose()
         {
             if (desktop != null) Microsoft.Win32.SystemEvents.UserPreferenceChanged -= OnPreferenceChange;
+            StopAccount();
             DisposeEdge();
             draftTimer.Stop(); undoTimer.Stop(); desktop?.Dispose();
         }

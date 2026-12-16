@@ -236,9 +236,15 @@ namespace Blink
             return button;
         }
 
+        private TextBlock RemoteFileLabel(SyncFile file) => new TextBlock {
+            Text=file.Name+"  ·  仅原设备可打开", Foreground=Quiet, FontSize=13,
+            TextTrimming=TextTrimming.CharacterEllipsis, VerticalAlignment=VerticalAlignment.Center,
+            Margin=new Thickness(0,3,0,3)
+        };
+
         FrameworkElement RecordContent(Entry item,FrameworkElement caption,NoteReference[] links,PhotoRef[] photos)
         {
-            if (photos.Length==0 && caption!=null && links.Length==0 && item.Files==null) return caption;
+            if (photos.Length==0 && caption!=null && links.Length==0 && item.Files==null && item.RemoteFiles==null) return caption;
             var details = new StackPanel();
             if (caption!=null) details.Children.Add(caption);
             if (photos.Length==1)
@@ -259,6 +265,8 @@ namespace Blink
             if (item.Files!=null)
                 foreach(var path in item.Files)
                     details.Children.Add(ReferenceButton(new NoteReference(path,null),caption!=null,item.Done));
+            if (item.RemoteFiles!=null)
+                foreach (var file in item.RemoteFiles) details.Children.Add(RemoteFileLabel(file));
             return details;
         }
 

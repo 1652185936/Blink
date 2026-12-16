@@ -89,6 +89,7 @@ namespace Blink
         [DataMember(EmitDefaultValue = false)] public string ImageOrigin { get => photos.Origin; set => photos.Origin = value; }
         [DataMember(EmitDefaultValue = false)] private PhotoRef[] ExtraImages { get => photos.Rest; set => photos.Rest = value; }
         [DataMember(EmitDefaultValue = false)] public string[] Files { get; set; }
+        [DataMember(EmitDefaultValue = false)] internal SyncFile[] RemoteFiles { get; set; }
         internal string TextWithPaths
         {
             get
@@ -97,6 +98,8 @@ namespace Blink
                 foreach (var photo in Photos)
                     if (photo.Origin!=null) result+=(result.Length==0 ? "" : Environment.NewLine) + photo.Origin;
                 if (Files!=null) result+=(result.Length==0 ? "" : Environment.NewLine) + string.Join(Environment.NewLine,Files);
+                if (RemoteFiles!=null)
+                    foreach (var file in RemoteFiles) result+=(result.Length==0 ? "" : Environment.NewLine)+file.Name+"（仅原设备可打开）";
                 return result;
             }
         }
@@ -246,6 +249,8 @@ namespace Blink
                 if (item == null || string.IsNullOrWhiteSpace(item.Id) || !ids.Add(item.Id))
                     throw new InvalidDataException("待办条目无效。");
                 ValidateAttachments(item.Photos,item.Files);
+                if (item.RemoteFiles!=null && Array.Exists(item.RemoteFiles,f=>!SyncModel.ValidFile(f)))
+                    throw new InvalidDataException("其他设备的文件信息无效。");
             }
         }
 

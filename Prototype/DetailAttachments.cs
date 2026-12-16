@@ -93,6 +93,11 @@ namespace Blink
                         draft.Files = remaining.Length==0 ? null : remaining;
                     }));
                 }
+                foreach (var remote in draft.RemoteFiles ?? Array.Empty<SyncFile>())
+                    host.Children.Add(AttachmentLine(RemoteFileLabel(remote),"DetailRemoveRemote","移除 "+remote.Name,() => {
+                        var remaining=draft.RemoteFiles.Where(file=>file!=remote).ToArray();
+                        draft.RemoteFiles=remaining.Length==0 ? null : remaining;
+                    }));
                 host.Visibility=host.Children.Count==0 ? Visibility.Collapsed : Visibility.Visible;
             }
 

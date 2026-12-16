@@ -231,7 +231,7 @@ namespace Blink
             var photos=item.Photos;
             if (raw.Length==0 && photos.Length==1 && photos[0].Origin!=null) raw=System.IO.Path.GetFileName(photos[0].Origin);
             bool photoOnly=raw.Length==0 && photos.Length>0;
-            bool primaryReference=raw.Length==0 && !photoOnly && (links.Length>0 || item.Files!=null);
+            bool primaryReference=raw.Length==0 && !photoOnly && (links.Length>0 || item.Files!=null || item.RemoteFiles!=null);
             double offset=photoOnly ? 12 : primaryReference ? 0 : (BodySize-15)/2;
             var toggle = new Button { Content = circle, Width = 40, Height = 38,
                 HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0,2+offset,0,0) };

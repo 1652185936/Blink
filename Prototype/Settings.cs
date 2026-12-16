@@ -91,6 +91,7 @@ namespace Blink
             win.Deactivated += (s,e)=>CancelRecording();
             win.Closed += (s,e)=> {
                 win.Resources.MergedDictionaries.Clear();
+                accountInputs=null; refreshAccountPage=null;
                 settingsWindow=null; settingsBody=null; settingsTabs=null;settingsStatus=null;recording=null;
             };
             RefreshSettings();
@@ -176,15 +177,16 @@ namespace Blink
         private void RefreshSettings()
         {
             recording=null;
+            refreshAccountPage=null;
             settingsBody.Children.Clear(); settingsTabs.Children.Clear();
-            string[] labels={"通用","外观","交互","数据"};
+            string[] labels={"通用","外观","交互","数据","账号"};
             for(int i=0;i<labels.Length;i++) {
                 int index=i;
                 bool active=i==settingsPage;
                 var tab=ActionButton(labels[i],()=>{settingsPage=index; RefreshSettings();});
                 tab.FontSize=16;tab.Foreground=active?Accent:Quiet;
                 tab.FontWeight=active?FontWeights.SemiBold:FontWeights.Normal;
-                settingsTabs.Children.Add(new Border{Child=tab,Margin=new Thickness(0,0,32,0),
+                settingsTabs.Children.Add(new Border{Child=tab,Margin=new Thickness(0,0,i==labels.Length-1?0:32,0),
                     BorderThickness=new Thickness(0,0,0,2),BorderBrush=active?Accent:Brushes.Transparent});
             }
             Status("");
@@ -192,6 +194,7 @@ namespace Blink
             if(settingsPage==1) AppearanceSettings();
             if(settingsPage==2) InteractionSettings();
             if(settingsPage==3) DataSettings();
+            if(settingsPage==4) AccountSettings();
         }
 
         private void GeneralSettings()

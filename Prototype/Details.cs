@@ -56,10 +56,10 @@ namespace Blink
             // Keep object identity for existing row, drag and subtask undo handlers.
             item.Text=draft.Text; item.Body=draft.Body;
             item.Day=draft.Day; item.Time=draft.Time;
-            item.Photos=draft.Photos; item.Files=draft.Files;
+            item.Photos=draft.Photos; item.Files=draft.Files; item.RemoteFiles=draft.RemoteFiles;
             item.Important=draft.Important; item.Done=draft.Done;
             for (int i=0; i<item.Steps.Count; i++) item.Steps[i].Done=draft.Steps[i].Done;
-            dirty=false; draftTimer.Stop(); DailyBackup();
+            dirty=false; draftTimer.Stop(); DailyBackup(); QueueSync();
             RefreshList(false);
             if (completed) CompletionFeedback();
         }
@@ -190,13 +190,14 @@ namespace Blink
             bool Modified() => item.Text!=title.Text || item.Body!=body.Text ||
                 item.Important!=draft.Important || item.Done!=draft.Done || item.Day!=draft.Day || item.Time!=draft.Time ||
                 !(item.Files ?? Array.Empty<string>()).SequenceEqual(draft.Files ?? Array.Empty<string>()) ||
+                item.RemoteFiles!=draft.RemoteFiles ||
                 !item.Photos.SequenceEqual(draft.Photos) ||
                 draft.Steps.Where((step,i)=>step.Done!=item.Steps[i].Done).Any();
 
             bool Commit()
             {
                 if (readOnly || !Modified()) return true;
-                if (string.IsNullOrWhiteSpace(title.Text) && draft.Photos.Length==0 && draft.Files==null)
+                if (string.IsNullOrWhiteSpace(title.Text) && draft.Photos.Length==0 && draft.Files==null && draft.RemoteFiles==null)
                 {
                     Status("请填写标题，或保留一个附件。");
                     title.Focus();

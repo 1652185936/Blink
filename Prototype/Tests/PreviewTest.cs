@@ -528,6 +528,8 @@ namespace Blink
                 p.Window.Close(); p.Dispose();
                 CheckFeatures(folder);
                 CheckDetails(Path.Combine(folder,"details"));
+                CheckSyncModel();
+                CheckAccounts(Path.Combine(folder,"accounts"));
                 CheckLibrary(Path.Combine(folder,"library"));
                 CheckMenus(Path.Combine(folder,"menus"));
                 CheckComposerScroll(Path.Combine(folder,"composer-scroll"));
