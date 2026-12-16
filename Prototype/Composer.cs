@@ -44,7 +44,7 @@ namespace Blink
 
         private void CheckSchedule()
         {
-            var hit = ScheduleParser.Parse(input.Text,DateTime.Now);
+            var hit = Book.DisableDates ? null : ScheduleParser.Parse(input.Text,DateTime.Now);
             if (hit == null || ignoredSource != hit.Source) ignoreSchedule = false;
             if (editing != null && hit?.Source == originalMatch) hit = null;
             inferred = ignoreSchedule ? null : hit;

@@ -22,6 +22,9 @@ namespace Blink
         [DataMember(IsRequired = true)] public string Text { get; set; } = "";
         [DataMember] public bool Done { get; set; }
         [DataMember(IsRequired = true)] public DateTime CreatedUtc { get; set; } = DateTime.UtcNow;
+        [DataMember(EmitDefaultValue = false)] public bool Important { get; set; }
+        [DataMember(EmitDefaultValue = false)] public bool Archived { get; set; }
+        [DataMember(EmitDefaultValue = false)] public DateTime? DeletedUtc { get; set; }
         [DataMember] public string Image { get; set; }
         [DataMember] public string Day { get; set; }
         [DataMember] public string Time { get; set; }
@@ -36,6 +39,17 @@ namespace Blink
         [DataMember] public string DraftImage { get; set; }
         [DataMember] public string DraftDay { get; set; }
         [DataMember] public bool Pinned { get; set; }
+        [DataMember(EmitDefaultValue = false)] public string Shortcut { get; set; }
+        [DataMember(EmitDefaultValue = false)] public bool DisableDock { get; set; }
+        [DataMember(EmitDefaultValue = false)] public bool DisableDates { get; set; }
+        [DataMember(EmitDefaultValue = false)] public bool CtrlEnter { get; set; }
+        [DataMember(EmitDefaultValue = false)] public bool ExitOnClose { get; set; }
+        [DataMember(EmitDefaultValue = false)] public double TextSize { get; set; }
+        [DataMember(EmitDefaultValue = false)] public double Opacity { get; set; }
+        [DataMember(EmitDefaultValue = false)] public string Theme { get; set; }
+        [DataMember(EmitDefaultValue = false)] public string AccentColor { get; set; }
+        [DataMember(EmitDefaultValue = false)] public bool AutoBackup { get; set; }
+        internal Notebook CopySettings() => (Notebook)MemberwiseClone();
         [DataMember(EmitDefaultValue = false)] public string DockEdge { get; set; }
         [DataMember] public double Width { get; set; } = 402;
         [DataMember] public double Height { get; set; } = 502;
@@ -65,7 +79,7 @@ namespace Blink
         }
     }
 
-    public sealed class LocalStore
+    public sealed partial class LocalStore
     {
         private readonly string folder, primary, backup;
         private bool loaded, preservePrimary;
@@ -129,7 +143,8 @@ namespace Blink
         {
             try
             {
-                using (var file = File.OpenRead(path))
+                // A daily snapshot may still be reading the previous version during an atomic save.
+                using (var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete))
                 {
                     var book = (Notebook)json.ReadObject(file);
                     Validate(book);

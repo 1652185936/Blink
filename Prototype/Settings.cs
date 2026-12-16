@@ -1,0 +1,281 @@
+using System;
+using System.Diagnostics;
+using System.Reflection;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Shapes;
+
+namespace Blink
+{
+    internal sealed partial class Panel
+    {
+        private Window settingsWindow;
+        private StackPanel settingsBody, settingsTabs;
+        private TextBlock settingsStatus;
+        private int settingsPage;
+        private Button recording;
+
+        private void OpenSettings()
+        {
+            if (settingsWindow!=null) { settingsWindow.Activate(); return; }
+            FinishStep(true);
+            var area = Desktop.WorkArea(Window);
+            var window = CreateSettings();
+            window.Owner = Window;
+            window.Width = Math.Min(window.Width, area.Width);
+            window.Height = Math.Min(window.Height, area.Height);
+            window.Left = Math.Max(area.Left,Math.Min(Window.Left+(Window.Width-window.Width)/2, area.Right-window.Width));
+            window.Top = Math.Max(area.Top,Math.Min(Window.Top+(Window.Height-window.Height)/2, area.Bottom-window.Height));
+            DuringInteraction(() => window.ShowDialog());
+            FocusInput();
+        }
+
+        internal Window CreateSettings()
+        {
+            settingsPage = 0;
+            var shell = new DockPanel { Margin=new Thickness(23,12,23,10) };
+            var frame = new Border {Margin=new Thickness(8),CornerRadius=new CornerRadius(18),BorderThickness=new Thickness(1),Child=shell,
+                Effect=new System.Windows.Media.Effects.DropShadowEffect{Opacity=.3,BlurRadius=9,ShadowDepth=2}};
+            frame.SetResourceReference(Border.BackgroundProperty,"Page");
+            frame.SetResourceReference(Border.BorderBrushProperty,"Line");
+            var win = settingsWindow = new Window {
+                Title="闪记设置", Width=438,Height=458, ResizeMode=ResizeMode.NoResize, ShowInTaskbar=false,
+                WindowStyle=WindowStyle.None, AllowsTransparency=true, Background=Brushes.Transparent,Content=frame,
+                FontFamily=root.GetValue(TextBlock.FontFamilyProperty) as FontFamily, FontSize=14, UseLayoutRounding=true,
+                WindowStartupLocation=WindowStartupLocation.Manual
+            };
+            win.Resources.MergedDictionaries.Add(root.Resources);
+            var heading = new DockPanel { Background=Brushes.Transparent, Height=45 };
+            heading.MouseLeftButtonDown+=(s,e)=>{ if(e.LeftButton==MouseButtonState.Pressed) win.DragMove(); };
+            var close = ActionButton("关闭",()=>win.Close());
+            close.Margin=new Thickness(0,0,-8,0);
+            close.Content = new Path {Data=Geometry.Parse("M1,1 L13,13 M13,1 L1,13")};
+            DockPanel.SetDock(close,Dock.Right); heading.Children.Add(close);
+            var title=new TextBlock{Text="设置",FontWeight=FontWeights.SemiBold,FontSize=19,VerticalAlignment=VerticalAlignment.Center};
+            title.SetResourceReference(TextBlock.ForegroundProperty,"Text");
+            heading.Children.Add(title);
+            DockPanel.SetDock(heading,Dock.Top);shell.Children.Add(heading);
+            settingsTabs=new StackPanel {Orientation=Orientation.Horizontal, Margin=new Thickness(0,4,0,4)};
+            DockPanel.SetDock(settingsTabs,Dock.Top);shell.Children.Add(settingsTabs);
+            var footer=new DockPanel{Height=38};
+            var version=typeof(Program).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>().InformationalVersion;
+            var about=ActionButton("闪记 Blink   v"+version,null);
+            about.Click+=(s,e)=>{
+                var menu=NewMenu();
+                AddChoice(menu,"查看更新",()=>VisitProject("/blob/main/CHANGELOG.md"));
+                AddChoice(menu,"反馈问题",()=>VisitProject("/issues/new"));
+                menu.PlacementTarget=about; menu.Placement=PlacementMode.Top;menu.IsOpen=true;
+            };
+            about.SetResourceReference(Control.ForegroundProperty,"Quiet");
+            about.FontSize=12;
+            DockPanel.SetDock(about,Dock.Right);footer.Children.Add(about);
+            settingsStatus = new TextBlock {FontSize=12,VerticalAlignment=VerticalAlignment.Center,TextWrapping=TextWrapping.Wrap,MaxHeight=38};
+            footer.Children.Add(settingsStatus);
+            DockPanel.SetDock(footer,Dock.Bottom);shell.Children.Add(footer);
+            settingsBody = new StackPanel {Margin=new Thickness(0,2,5,0)};
+            shell.Children.Add(new ScrollViewer{Content=settingsBody,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,
+                HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled,Focusable=false});
+            win.PreviewKeyDown += SettingsKey;
+            win.Deactivated += (s,e)=>CancelRecording();
+            win.Closed += (s,e)=> {
+                win.Resources.MergedDictionaries.Clear();
+                settingsWindow=null; settingsBody=null; settingsTabs=null;settingsStatus=null;recording=null;
+            };
+            RefreshSettings();
+            return win;
+        }
+
+        private void Status(string text, bool error=false)
+        {
+            if (settingsStatus==null) { if(error) Notice(text); return; }
+            settingsStatus.Foreground=error?WarningInk:Quiet;
+            settingsStatus.Text=text;
+        }
+
+        private void VisitProject(string path)
+        {
+            try { Process.Start(new ProcessStartInfo("https://github.com/1652185936/Blink"+path){UseShellExecute=true}); }
+            catch (Exception ex) { Status(ex.Message,true); }
+        }
+
+        private Button ActionButton(string title,Action action)
+        {
+            var button = new Button{Content=title,FontSize=13,Foreground=Accent,Tag=title,MinHeight=31};
+            AutomationProperties.SetName(button,title);
+            if (action!=null) button.Click+=(s,e)=>action();
+            return button;
+        }
+
+        private void Setting(string name, FrameworkElement control,string hint=null)
+        {
+            var row=new DockPanel{MinHeight=hint==null?49:settingsPage==3?55:62,LastChildFill=true};
+            control.VerticalAlignment=VerticalAlignment.Center;
+            control.Margin=new Thickness(10,0,0,0);
+            DockPanel.SetDock(control,Dock.Right); row.Children.Add(control);
+            var words=new StackPanel{VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(0,6,0,6)};
+            words.Children.Add(new TextBlock{Text=name,Foreground=Light,FontSize=14,TextWrapping=TextWrapping.Wrap});
+            if(hint!=null) words.Children.Add(new TextBlock{Text=hint,Foreground=Quiet,FontSize=12,Margin=new Thickness(0,3,0,0),TextWrapping=TextWrapping.Wrap});
+            row.Children.Add(words);
+            settingsBody.Children.Add(row);
+            settingsBody.Children.Add(new Border {Height=1, Background=Line});
+        }
+
+        private void SavePreference(bool repaint=false)
+        {
+            if(repaint) ApplyAppearance();
+            Changed();
+            if (!Save()) Status("未能保存设置，请检查数据目录。",true);
+            else { RefreshSettings(); Status("已保存"); }
+        }
+
+        private void Switch(string title,bool value,Action<bool> change,string hint=null,bool enabled=true)
+        {
+            var toggle=new ToggleButton{Tag=title,Template=(ControlTemplate)root.Resources["Switch"],IsChecked=value,IsEnabled=enabled,Cursor=Cursors.Hand};
+            AutomationProperties.SetName(toggle,title);
+            toggle.Click+=(s,e)=>{
+                try { change(toggle.IsChecked==true); }
+                catch (Exception ex) {toggle.IsChecked=value; Status(ex.Message,true);}
+            };
+            Setting(title,toggle,hint);
+        }
+
+        private FrameworkElement Choices(string[] labels,int active,Action<int> change)
+        {
+            var strip = new StackPanel{Orientation=Orientation.Horizontal};
+            for (int i=0;i<labels.Length;i++) {
+                int which=i;
+                var b=ActionButton(labels[i],()=>change(which));
+                b.Foreground=which==active?Light:Quiet;
+                b.MinHeight=28; b.MinWidth=36; b.Padding=new Thickness(10,0,10,0);
+                if (which==active) b.FontWeight=FontWeights.SemiBold;
+                strip.Children.Add(new Border{Child=b,Background=which==active?SelectedColor:Brushes.Transparent,CornerRadius=new CornerRadius(7)});
+            }
+            return new Border{Child=strip,Padding=new Thickness(3),Background=Surface,CornerRadius=new CornerRadius(10)};
+        }
+
+        private void RefreshSettings()
+        {
+            recording=null;
+            settingsBody.Children.Clear(); settingsTabs.Children.Clear();
+            string[] labels={"通用","外观","交互","数据"};
+            for(int i=0;i<labels.Length;i++) {
+                int index=i;
+                bool active=i==settingsPage;
+                var tab=ActionButton(labels[i],()=>{settingsPage=index; RefreshSettings();});
+                tab.FontSize=14;tab.Foreground=active?Accent:Quiet;
+                tab.FontWeight=active?FontWeights.SemiBold:FontWeights.Normal;
+                settingsTabs.Children.Add(new Border{Child=tab,Margin=new Thickness(0,0,23,0),
+                    BorderThickness=new Thickness(0,0,0,2),BorderBrush=active?Accent:Brushes.Transparent});
+            }
+            Status("");
+            if(settingsPage==0) GeneralSettings();
+            if(settingsPage==1) AppearanceSettings();
+            if(settingsPage==2) InteractionSettings();
+            if(settingsPage==3) DataSettings();
+        }
+
+        private void GeneralSettings()
+        {
+            bool silent=false, startup=false, allowed=true;
+            try { startup=Preferences.Startup(out silent); }
+            catch (Exception) { allowed=false; Status("无法读取开机启动设置。",true); }
+            Action<bool,bool> apply=(launch,quiet)=>{
+                if (desktop==null) return;
+                Preferences.SetStartup(launch,quiet);
+                RefreshSettings(); Status("已保存");
+            };
+            Switch("开机启动",startup,b=>apply(b,silent),"登录 Windows 时运行闪记",allowed);
+            Switch("静默启动",silent,b=>apply(startup,b),"开机时仅显示托盘图标",allowed && startup);
+            var keyButton=ActionButton(ShortcutLabel(),null);
+            keyButton.Click+=(s,e)=>{
+                recording=keyButton; keyButton.Focus(); keyButton.Content="请按组合键";
+                Status("按 Esc 取消");
+            };
+            keyButton.LostKeyboardFocus+=(s,e)=>CancelRecording();
+            Setting("全局唤起快捷键",keyButton,desktop!=null && !desktop.HotkeyReady?"快捷键不可用，点击重新设置":"点击右侧录入组合键");
+            Setting("点击关闭按钮",Choices(new[]{"隐藏到托盘","退出"},Book.ExitOnClose?1:0,i=>{
+                Book.ExitOnClose=i==1;SavePreference();
+            }));
+        }
+        private string ShortcutLabel() => (Book.Shortcut ?? Preferences.DefaultKey).Replace("+"," + ");
+        private void CancelRecording()
+        {
+            if(recording==null) return;
+            recording.Content=ShortcutLabel();recording=null;Status("");
+        }
+
+        private void SettingsKey(object sender,KeyEventArgs e)
+        {
+            var k=e.Key==Key.System?e.SystemKey:e.Key;
+            if(k==Key.Escape) {
+                e.Handled=true;
+                if (recording!=null) CancelRecording();
+                else settingsWindow.Close();
+                return;
+            }
+            if(recording==null) return;
+            e.Handled=true;
+            if(e.IsRepeat || k==Key.LeftAlt || k==Key.RightAlt || k==Key.LeftCtrl || k==Key.RightCtrl ||
+               k==Key.LeftShift || k==Key.RightShift || k==Key.LWin || k==Key.RWin) return;
+            var mods=Keyboard.Modifiers;
+            if((mods & (ModifierKeys.Control|ModifierKeys.Alt|ModifierKeys.Windows))==0) {
+                Status("请同时按 Ctrl、Alt 或 Win。",true); return;
+            }
+            try {
+                string shortcut=new KeyGestureConverter().ConvertToInvariantString(new KeyGesture(k,mods));
+                if (!Preferences.ReadShortcut(shortcut,out _)) throw new ArgumentException();
+                if (desktop!=null && (!desktop.HotkeyReady || shortcut!=(Book.Shortcut??Preferences.DefaultKey)) &&
+                    !desktop.ChangeHotkey(shortcut)) {
+                    Status("组合键已被占用，请换一个。",true); return;
+                }
+                Book.Shortcut=shortcut; SavePreference();
+            }
+            catch (Exception) {Status("组合键不可用，请换一个。",true);}
+        }
+
+        private void AppearanceSettings()
+        {
+            Setting("外观模式",Choices(new[]{"深色","浅色","跟随系统"},Book.Theme=="System"?2:Book.Theme=="Light"?1:0,
+                i=>{Book.Theme=new[]{"Dark","Light","System"}[i];SavePreference(true);}));
+            var samples = new StackPanel{Orientation=Orientation.Horizontal};
+            string[] colors={"Amber","Mint","Blue","Lilac"};
+            string[] names={"琥珀","薄荷","晴蓝","淡紫"};
+            string[] values={"#FFD479","#78E5BA","#8BC3FF","#C3ADFF"};
+            for (int i=0;i<4;i++) {
+                int which=i;
+                var dot=ActionButton(names[i],()=>{ Book.AccentColor=colors[which]; SavePreference(true); });
+                var circle=new Grid{Width=24,Height=24};
+                circle.Children.Add(new Ellipse{Fill=Ink(values[i])});
+                if ((Book.AccentColor??"Amber")==colors[i]) circle.Children.Add(new Path{Data=Geometry.Parse("M1,6 L5,10 12,2"),
+                    Stroke=Ink("#111111"),StrokeThickness=1.8,HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center});
+                dot.Content=circle;
+                samples.Children.Add(dot);
+            }
+            Setting("主题色",samples);
+            Setting("正文字号",Choices(new[]{"小","标准","大","特大"},BodySize<=13?0:BodySize==15?1:BodySize==17?2:3,
+                i=>{Book.TextSize=new[]{13,15,17,19}[i];SavePreference(true);}));
+            Setting("窗口不透明度",Choices(new[]{"70%","85%","100%"},Window.Opacity<=.7?0:Window.Opacity<1?1:2,
+                i=>{Book.Opacity=new[]{.7,.85,1.0}[i];SavePreference(true);}));
+        }
+
+        private void InteractionSettings()
+        {
+            Switch("贴边自动收起",!Book.DisableDock,b=>{
+                Book.DisableDock=!b;
+                if(!b) {StopEdge();side=DockSide.None;Book.DockEdge=null;}
+                else FinishMove(true);
+                SavePreference();
+            },"拖到屏幕左侧、右侧或顶部后生效");
+            Setting("发送方式",Choices(new[]{"Enter","Ctrl + Enter"},Book.CtrlEnter?1:0,i=>{
+                Book.CtrlEnter=i==1;RefreshList(false);SavePreference();
+            }),Book.CtrlEnter?"Enter 换行":"Shift + Enter 换行");
+            Switch("识别日期和时间",!Book.DisableDates,b=>{
+                Book.DisableDates=!b; CheckSchedule();SavePreference();
+            },"例如“明天下午三点开会”，保留原文");
+        }
+    }
+}

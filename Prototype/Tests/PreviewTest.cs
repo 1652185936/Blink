@@ -11,7 +11,7 @@ using System.Windows.Threading;
 
 namespace Blink
 {
-    internal static class PreviewTest
+    internal static partial class PreviewTest
     {
         static Panel p;
         static string dir;
@@ -117,10 +117,10 @@ namespace Blink
             foreach(var file in Directory.GetFiles(folder)) File.Delete(file);
             Directory.Delete(folder);
         }
-        static void Capture(string name)
+        static void Capture(string name, Window target=null)
         {
             Flush();
-            var view = p.Window;
+            var view = target ?? p.Window;
             var bmp = new RenderTargetBitmap((int)view.ActualWidth * 2,(int)view.ActualHeight * 2,192,192,PixelFormats.Pbgra32);
             bmp.Render(view);
             var png = new PngBitmapEncoder();
@@ -216,6 +216,70 @@ namespace Blink
                 if (!args.Handled || args.Effects!=DragDropEffects.Move) throw new Exception("drop event not accepted");
             }
             Flush();
+        }
+        static void CheckLibrary(string folder)
+        {
+            p=new Panel(new LocalStore(folder),true);
+            p.Window.Show(); Flush();
+            Grid RowFor(Entry item) => Rows().Single(r => r.Tag == item);
+            void Choose(Entry item, string label)
+            {
+                var option=RowFor(item).ContextMenu.Items.OfType<MenuItem>().Single(m=>Equals(m.Header,label));
+                option.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent, option));
+                Flush();
+            }
+            void SearchShelf(Panel.Shelf shelf, Entry expected)
+            {
+                p.OpenShelf(shelf); Flush();
+                Hit("Find"); Get<TextBox>("Query").Text="摄影"; Flush();
+                Check(Displayed().SequenceEqual(new[]{expected}),"search stays in "+shelf);
+                Get<TextBox>("Query").Text="其他内容"; Flush();
+                Check(Rows().Length==0,"search filters unmatched rows in "+shelf);
+                Hit("CloseSearch");
+            }
+
+            Enter("摄影手册 https://example.org/guide");
+            Enter(@"摄影原片 D:\我的 照片");
+            Enter("摄影展取票");
+            var order=Displayed();
+            var a=order[0]; var b=order[1]; var c=order[2];
+            Check(Match<Button>(RowFor(a),"References").Single().IsVisible &&
+                Match<Button>(RowFor(b),"References").Single().IsVisible &&
+                !Match<Button>(RowFor(c),"References").Any(),"only links and paths have an inline action");
+            Choose(b,"标为重要");
+            Check(b.Important && Displayed().SequenceEqual(order),"marking important preserves order");
+            SearchShelf(Panel.Shelf.Starred,b);
+            Choose(b,"归档");
+            Check(Rows().Length==0,"archive hides an important item from starred");
+            p.OpenShelf(Panel.Shelf.Inbox); Flush();
+            Choose(c,"移到回收站");
+            Check(Displayed().SequenceEqual(new[]{a}),"archive and trash hidden from inbox");
+            Hit("BannerAction");
+            Check(!c.DeletedUtc.HasValue && Displayed().SequenceEqual(new[]{a,c}),"undo trash restores the right item");
+            Choose(c,"移到回收站");
+            var saved=new LocalStore(folder).Load().Items;
+            Check(saved[1].Important && saved[1].Archived && saved[2].DeletedUtc.HasValue,"library flags persisted");
+            Hit("Calendar");
+            var today=DateButton(DateTime.Today);
+            Check(Displayed().SequenceEqual(new[]{a}) &&
+                System.Windows.Automation.AutomationProperties.GetName(today).Contains("共 1 条，1 条未完成"),
+                "calendar rows and counts ignore archive and trash");
+            Check(((System.Windows.Controls.Panel)today.Parent).Children.OfType<Button>().All(d=>d.ToolTip==null),
+                "all calendar dates have no tooltips");
+            SearchShelf(Panel.Shelf.Trash,c);
+            SearchShelf(Panel.Shelf.Archive,b);
+            Choose(b,"移到回收站");
+            p.OpenShelf(Panel.Shelf.Trash); Flush();
+            Click(Match<Button>(RowFor(b),"Restore").Single());
+            Check(!b.DeletedUtc.HasValue && b.Archived && Displayed().SequenceEqual(new[]{c}),"restore archived item to archive only");
+            Click(Match<Button>(RowFor(c),"Restore").Single());
+            p.OpenShelf(Panel.Shelf.Archive); Flush();
+            Click(Match<Button>(RowFor(b),"Restore").Single());
+            p.OpenShelf(Panel.Shelf.Inbox); Flush();
+            Check(Displayed().SequenceEqual(order) && b.Important,"restores preserve order and importance");
+            p.Window.Close(); p.Dispose();
+            foreach (var f in Directory.GetFiles(folder)) File.Delete(f);
+            Directory.Delete(folder);
         }
         static void CheckFeatures(string folder)
         {
@@ -314,6 +378,10 @@ namespace Blink
             try
             {
                 dir = args[0];
+                DataTest.Main();
+                if (ScheduleTests.Main()!=0) return 1;
+                BackupTest.Main();
+                ReferencesTest.Main();
                 var app = new Application {ShutdownMode=ShutdownMode.OnExplicitShutdown};
                 string folder = Path.Combine(Path.GetTempPath(),"blink-check-"+Guid.NewGuid().ToString("N"));
                 var store = new LocalStore(folder);
@@ -415,6 +483,8 @@ namespace Blink
                 Check(Displayed().Select(x=>x.Text.Substring(0,2)).SequenceEqual(new[]{"1.","2."}),"numbered items remain in send order in search");
                 p.Window.Close(); p.Dispose();
                 CheckFeatures(folder);
+                CheckLibrary(Path.Combine(folder,"library"));
+                CheckSettings(Path.Combine(folder,"settings"));
                 CheckHeight(Path.Combine(folder,"height"));
                 CheckEdge(Path.Combine(folder,"edge"));
                 foreach (var f in Directory.GetFiles(folder)) File.Delete(f);

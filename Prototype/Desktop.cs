@@ -2,6 +2,7 @@ using System;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
+using System.Windows.Input;
 using System.Windows.Media;
 using Drawing = System.Drawing;
 using Forms = System.Windows.Forms;
@@ -10,10 +11,9 @@ namespace Blink
 {
     public sealed class Desktop : IDisposable
     {
-        private const int HotkeyId = 0x504C;
+        private int hotkeyId = 0x504C;
         private const int WmHotkey = 0x0312;
-        private const uint ModAlt = 1, ModControl = 2, ModNoRepeat = 0x4000;
-        private const uint VkSpace = 0x20;
+        private const uint ModNoRepeat = 0x4000;
         private const double Inset = 16;
 
         [DllImport("user32.dll")]
@@ -31,7 +31,7 @@ namespace Blink
 
         public bool HotkeyReady { get; private set; }
 
-        public Desktop(Window owner, Action summon, Action quit)
+        public Desktop(Window owner, Action summon, Action quit, Action settings, string shortcut)
         {
             this.summon = summon;
             source = HwndSource.FromHwnd(new WindowInteropHelper(owner).Handle);
@@ -43,10 +43,11 @@ namespace Blink
             menu = new Forms.ContextMenu(new[]
             {
                 new Forms.MenuItem("打开 " + Program.DisplayName, delegate { summon(); }) { DefaultItem = true },
+                new Forms.MenuItem("设置", delegate { summon(); settings(); }),
                 new Forms.MenuItem("退出闪记", delegate { quit(); })
             });
             source.AddHook(OnMessage);
-            HotkeyReady = RegisterHotKey(source.Handle, HotkeyId, ModControl | ModAlt | ModNoRepeat, VkSpace);
+            ChangeHotkey(shortcut);
             tray = new Forms.NotifyIcon
             {
                 Icon = icon,
@@ -60,9 +61,22 @@ namespace Blink
             };
         }
 
+        internal bool ChangeHotkey(string shortcut)
+        {
+            KeyGesture gesture;
+            if (!Preferences.ReadShortcut(shortcut, out gesture)) return false;
+            int next = hotkeyId == 0x504C ? 0x504D : 0x504C;
+            if (!RegisterHotKey(source.Handle,next,(uint)gesture.Modifiers | ModNoRepeat,
+                (uint)KeyInterop.VirtualKeyFromKey(gesture.Key))) return false;
+            if (HotkeyReady) UnregisterHotKey(source.Handle,hotkeyId);
+            hotkeyId = next;
+            HotkeyReady = true;
+            return true;
+        }
+
         private IntPtr OnMessage(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
         {
-            if (message == WmHotkey && wParam == (IntPtr)HotkeyId && HotkeyReady)
+            if (message == WmHotkey && wParam == (IntPtr)hotkeyId && HotkeyReady)
             {
                 handled = true;
                 summon();
@@ -76,7 +90,7 @@ namespace Blink
             disposed = true;
             if (!source.IsDisposed)
             {
-                if (HotkeyReady) UnregisterHotKey(source.Handle, HotkeyId);
+                if (HotkeyReady) UnregisterHotKey(source.Handle, hotkeyId);
                 source.RemoveHook(OnMessage);
             }
             HotkeyReady = false;

@@ -21,7 +21,7 @@ namespace Blink
 
         private void InitEdge()
         {
-            if (!Enum.TryParse(Book.DockEdge, out side) || !Enum.IsDefined(typeof(DockSide), side)) side = DockSide.None;
+            if (Book.DisableDock || !Enum.TryParse(Book.DockEdge, out side) || !Enum.IsDefined(typeof(DockSide), side)) side = DockSide.None;
             root.RenderTransform = slide;
             Window.MouseEnter += (s,e) => {
                 leaveDelay.Stop();
@@ -108,7 +108,7 @@ namespace Blink
         internal void FinishMove(bool detect)
         {
             if (workArea == null) return;
-            side = detect ? EdgeLayout.Detect(Bounds, workArea(Window)) : DockSide.None;
+            side = detect && !Book.DisableDock ? EdgeLayout.Detect(Bounds, workArea(Window)) : DockSide.None;
             Book.DockEdge = side == DockSide.None ? null : side.ToString();
             if (side == DockSide.None) {
                 if (desktop != null) Desktop.Constrain(Window);

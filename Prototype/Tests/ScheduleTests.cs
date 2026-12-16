@@ -20,7 +20,7 @@ namespace Blink
             count++;
         }
 
-        static int Main()
+        internal static int Main()
         {
             try { RunChecks(); return 0; }
             catch (Exception ex)

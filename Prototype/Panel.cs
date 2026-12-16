@@ -15,7 +15,7 @@ namespace Blink
     internal sealed partial class Panel : IDisposable
     {
         internal readonly Window Window;
-        internal readonly Notebook Book;
+        internal Notebook Book { get; private set; }
         private readonly Grid root;
         private readonly LocalStore store;
         private readonly TextBox input, query;
@@ -51,13 +51,16 @@ namespace Blink
             };
             input = Get<TextBox>("Input");
             query = Get<TextBox>("Query");
+            ApplyAppearance();
             InitEdge();
             Window.SourceInitialized += delegate {
                 if (previewTest) { Window.Left = -12000; Window.Top = -12000; return; }
                 Desktop.Place(Window, Book.Left, Book.Top);
-                desktop = new Desktop(Window, Summon, () => Window.Close());
+                desktop = new Desktop(Window, Summon, () => Window.Close(), OpenSettings, Book.Shortcut);
                 Microsoft.Win32.SystemEvents.DisplaySettingsChanged += OnDisplayChange;
+                Microsoft.Win32.SystemEvents.UserPreferenceChanged += OnPreferenceChange;
                 if (!desktop.HotkeyReady) Notice("快捷键已被占用，可从托盘打开。");
+                if (string.IsNullOrEmpty(store.Warning)) DailyBackup();
             };
             Window.Activated += (s,e) => RefreshToday();
             Window.ContentRendered += delegate {
@@ -94,8 +97,17 @@ namespace Blink
             InitCalendar();
             WireDateActions();
             Click("Find", () => Search(!query.IsVisible));
+            Click("Library", () => {
+                var menu = LibraryMenu();
+                menu.PlacementTarget = Btn("Library");
+                menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+                menu.IsOpen = true;
+            });
             Click("CloseSearch", () => Search(false));
-            Click("HideToTray", () => { StopEdge(); Remember(); if (Save()) Window.Hide(); });
+            Click("HideToTray", () => {
+                if (Book.ExitOnClose) { Window.Close(); return; }
+                StopEdge(); Remember(); if (Save()) Window.Hide();
+            });
             Click("Pin", () => {
                 Window.Topmost = Book.Pinned = !Book.Pinned;
                 DrawPin(); Changed(); Save(); FocusInput();
@@ -113,8 +125,8 @@ namespace Blink
             BindResize(Get<Thumb>("Grip"), false);
             BindResize(Get<Thumb>("TopGrip"), true);
             input.TextChanged += (s,e) => ComposerChanged();
-            input.GotKeyboardFocus += (s,e) => Get<Border>("Composer").BorderBrush = Ink("#57595E");
-            input.LostKeyboardFocus += (s,e) => { composing = false; Get<Border>("Composer").BorderBrush = Ink("#363638"); };
+            input.GotKeyboardFocus += (s,e) => Get<Border>("Composer").BorderBrush = FocusLine;
+            input.LostKeyboardFocus += (s,e) => { composing = false; Get<Border>("Composer").BorderBrush = Line; };
             TextCompositionManager.AddPreviewTextInputStartHandler(input, (s,e) => composing = true);
             TextCompositionManager.AddPreviewTextInputHandler(input, (s,e) => composing = false);
             DataObject.AddPastingHandler(input, PasteImage);
@@ -172,6 +184,7 @@ namespace Blink
                 if (query.IsVisible) Search(false);
                 else if (editing != null) { SetEditor(null); RefreshList(false); }
                 else if (calendarOpen) CalendarMode(false);
+                else if (shelf != Shelf.Inbox) OpenShelf(Shelf.Inbox);
                 else return;
             }
             else if (e.Key == Key.Up && mods == ModifierKeys.None && editing == null &&
@@ -180,7 +193,7 @@ namespace Blink
             {
                 if (!e.IsRepeat)
                 {
-                    var previous = Book.Items.Where(t=>!calendarOpen || DateOf(t)==selected)
+                    var previous = ShelfItems(shelf).Where(t=>!t.Archived && !IsTrashed(t) && (!calendarOpen || DateOf(t)==selected))
                         .OrderByDescending(t=>t.CreatedUtc).FirstOrDefault();
                     if (previous != null) { Search(false); BeginEdit(previous); RefreshList(false, previous); }
                 }
@@ -188,7 +201,8 @@ namespace Blink
             else if (mods == ModifierKeys.Control && e.Key == Key.F) Search(true);
             else if (mods == ModifierKeys.Control && e.Key == Key.D) CalendarMode(!calendarOpen);
             else if (mods == ModifierKeys.Control && e.Key == Key.N) Summon();
-            else if (e.Key == Key.Return && mods == ModifierKeys.None && (input.IsKeyboardFocusWithin || e.OriginalSource == input))
+            else if (mods == ModifierKeys.Control && e.Key == Key.OemComma) OpenSettings();
+            else if (e.Key == Key.Return && mods == (Book.CtrlEnter ? ModifierKeys.Control : ModifierKeys.None) && (input.IsKeyboardFocusWithin || e.OriginalSource == input))
             {
                 if (!e.IsRepeat) Submit();
             }
@@ -212,13 +226,15 @@ namespace Blink
 
         internal void Summon()
         {
+            if (settingsWindow != null) { settingsWindow.Activate(); return; }
             StopEdge();
             RefreshToday();
             if (!Window.IsVisible) Window.Show();
             Window.WindowState = WindowState.Normal;
             AlignEdge();
             Window.Activate();
-            Search(false);
+            if (shelf!=Shelf.Inbox) OpenShelf(Shelf.Inbox);
+            else Search(false);
             RequestFit();
             Window.Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(FocusInput));
         }
@@ -257,7 +273,7 @@ namespace Blink
         {
             draftTimer.Stop();
             if (!dirty) return true;
-            try { store.Save(Book); dirty = false; return true; }
+            try { store.Save(Book); dirty = false; DailyBackup(); return true; }
             catch (Exception e)
             {
                 Notice("保存失败，内容仍在窗口中。 " + e.Message, "重试", () => Save());
@@ -295,7 +311,7 @@ namespace Blink
             Show("Hint", input.Text.Length == 0);
             bool enabled = !string.IsNullOrWhiteSpace(input.Text) || attachment != null;
             Btn("Submit").IsEnabled = enabled;
-            Get<System.Windows.Shapes.Ellipse>("SendCircle").Fill = enabled ? Accent : Brushes.White;
+            Get<System.Windows.Shapes.Ellipse>("SendCircle").Fill = enabled ? Highlight : IdleButton;
             if (!changing) CheckSchedule();
             if (!changing && editing == null && (Book.Draft != input.Text || Book.DraftImage != attachment))
             {
@@ -317,6 +333,7 @@ namespace Blink
             if (calendarOpen) selected = chosen;
             if (editing == null)
             {
+                shelf = Shelf.Inbox;
                 Book.Items.Add(item);
                 Book.Draft = ""; Book.DraftImage = null; Book.DraftDay = null;
             }
@@ -328,6 +345,7 @@ namespace Blink
 
         public void Dispose()
         {
+            if (desktop != null) Microsoft.Win32.SystemEvents.UserPreferenceChanged -= OnPreferenceChange;
             DisposeEdge();
             draftTimer.Stop(); undoTimer.Stop(); desktop?.Dispose();
         }

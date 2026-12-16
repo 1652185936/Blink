@@ -1,17 +1,17 @@
-# 闪记 Blink
+# <img src="Brand/Blink.svg" width="40" alt=""> 闪记 Blink
 
 一个用键盘就能随手记事的 Windows 桌面小窗。按 `Ctrl + Alt + Space` 唤起，直接打字，按 `Enter` 追加到清单。勾选后记录留在原位，想换顺序就拖动。
 
-**[下载 Blink.exe](https://github.com/1652185936/Blink/raw/refs/heads/main/Preview/Blink.exe)** · [操作说明](PRODUCT.md) · [界面设计](DESIGN.md)
+**[下载 Windows 安装包 0.2.0](https://github.com/1652185936/Blink/raw/refs/heads/main/Preview/Blink-Setup-0.2.0.msi)** · [免安装版 Blink.exe](https://github.com/1652185936/Blink/raw/refs/heads/main/Preview/Blink.exe) · [更新记录](CHANGELOG.md) · [操作说明](PRODUCT.md)
 
 <p>
   <img src="Preview/desktop.png" alt="闪记清单与底部输入框" width="45%" align="top">
-  <img src="Preview/calendar.png" alt="日历与所选日期的清单" width="45%" align="top">
+  <img src="Preview/light.png" alt="浅色模式与重要记录" width="45%" align="top">
 </p>
 
 ## 开始使用
 
-下载后双击 `Blink.exe` 即可运行。当前为未签名的 Windows 预览版，需要 .NET Framework 4.8。
+双击 MSI 安装到当前用户的开始菜单，或直接运行 `Blink.exe`。两种版本共享本地记录，切换版本前请从托盘退出闪记。当前为未签名的 Windows 预览版，需要 .NET Framework 4.8。
 
 | 想做什么 | 操作 |
 | --- | --- |
@@ -19,11 +19,19 @@
 | 连续记录 | `Enter` 发送，`Shift + Enter` 换行，`Ctrl + V` 可粘贴图片 |
 | 改上一条 | 输入框为空时按 `↑`，编辑后按 `Enter` 保存 |
 | 找记录 | `Ctrl + F` 搜索，`Ctrl + D` 查看日历 |
+| 整理 | 右键记录标为重要、归档或放入回收站。点击左上角「闪记」切换清单 |
+| 自定义 | `Ctrl + ,` 或点击「闪记 → 设置」，可修改唤起快捷键、主题、字号、贴边和发送方式 |
+| 备份 | 打开「设置 → 数据」，保存完整 ZIP 备份或导出 Markdown、TXT、JSON |
 | 安排日期 | 输入“周五下午三点去取样”，或将记录拖到日历中的日期上 |
 | 贴边收起 | 拖到屏幕左边、右边或顶部松开，移开鼠标收起，移回边缘展开 |
 | 暂时隐藏或退出 | 点击 × 隐藏至托盘，右键托盘图标选择“退出闪记” |
 
-记录、草稿和图片只存放在本机，未加密。新用户的数据目录为 `%LOCALAPPDATA%\Blink\Notes`，旧版用户沿用 `%LOCALAPPDATA%\PocketList\Prototype`。备份时请先退出闪记，再复制整个数据目录。当前版本没有云同步或定时提醒。
+记录、草稿和图片只存放在本机，未加密。新用户的数据目录为 `%LOCALAPPDATA%\Blink\Notes`，旧版用户沿用 `%LOCALAPPDATA%\PocketList\Prototype`。卸载会保留数据。当前版本没有云同步或定时提醒。
+
+<p>
+  <img src="Preview/calendar.png" alt="日历与所选日期的清单" width="45%" align="top">
+  <img src="Preview/settings.png" alt="闪记设置" width="45%" align="top">
+</p>
 
 ## 从源码构建
 
@@ -32,6 +40,7 @@
 ```powershell
 .\Prototype\build.ps1
 .\Prototype\build.ps1 -Test
+.\Installer\build.ps1
 ```
 
-第一条命令生成 `Preview\Blink.exe`，第二条在独立的临时目录中测试窗口交互，使用示例数据生成截图。
+第一条命令生成 `Preview\Blink.exe`，第二条使用隔离数据测试存储、日期、链接、备份和窗口交互。最后一条通过 Windows Installer 和 makecab 构建 MSI，并解包核对程序内容。若修改了 [图标源文件](Brand/Blink.svg)，编译前可用 Windows PowerShell 运行 `powershell.exe -STA -File .\Brand\build-icon.ps1` 生成多尺寸图标。

@@ -9,13 +9,13 @@ if (Test-Path -LiteralPath $vswhere) {
 }
 if (!$compiler) { throw "Roslyn csc.exe not found" }
 $ref = Join-Path $([Environment]::GetFolderPath("ProgramFilesX86")) 'Reference Assemblies\Microsoft\Framework\.NETFramework\v4.8'
-$libs = 'mscorlib','System','System.Core','System.Drawing','System.Windows.Forms','System.Xml','System.Runtime.Serialization','System.Xaml','WindowsBase','PresentationCore','PresentationFramework'
+$libs = 'mscorlib','System','System.Core','System.Drawing','System.Windows.Forms','System.IO.Compression','System.Xml','System.Runtime.Serialization','System.Xaml','WindowsBase','PresentationCore','PresentationFramework'
 $refs = $libs | ForEach-Object { "/reference:$ref\$_.dll" }
 $code = @(Get-ChildItem -LiteralPath $PSScriptRoot -Filter '*.cs' -File | Select-Object -ExpandProperty FullName)
 $dest = if($Test) { Join-Path $root '.impeccable\review' } else { Join-Path $root 'Preview' }
 New-Item -Path $dest -ItemType Directory -Force | Out-Null
 if($Test) {
-    $code += Join-Path $PSScriptRoot 'Tests\PreviewTest.cs'
+    $code += @(Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'Tests') -Filter '*.cs' -File | Select-Object -ExpandProperty FullName)
     $exe = Join-Path $dest 'Verify.exe'
     $flags = '/target:exe','/main:Blink.PreviewTest'
 } else {

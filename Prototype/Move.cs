@@ -30,7 +30,7 @@ namespace Blink
                 e.Effects = DragDropEffects.Move; e.Handled = true;
                 if (!calendarOpen && !dragCalendar) {
                     dragCalendar = true;
-                    var groups = Book.Items.ToLookup(DateOf);
+                    var groups = ShelfItems(Shelf.Inbox).ToLookup(DateOf);
                     month.Render(DateOf(item), d=>groups[d].Count(x=>!x.Done), d=>groups[d].Count());
                     Get<TextBlock>("DayLabel").Text = "拖到日期上安排";
                     Show("Dates", true);

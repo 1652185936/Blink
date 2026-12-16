@@ -11,15 +11,7 @@ namespace Blink
     internal sealed class MonthView : StackPanel
     {
         private readonly Action<DateTime> select;
-        private static readonly Brush Ink = Brushes.White;
-        private static readonly Brush Gold = new SolidColorBrush(Color.FromRgb(255, 212, 121));
-        private static readonly Brush GoldHover = new SolidColorBrush(Color.FromRgb(255, 224, 157));
-        private static readonly Brush GoldTarget = new SolidColorBrush(Color.FromRgb(255, 230, 174));
-        private static readonly Brush Surface = Grey(35);
-        private static readonly Brush Muted = Grey(151);
-        private static readonly Brush Adjacent = Grey(134);
-        private static readonly Brush Hover = Grey(48);
-        private static readonly Brush Faint = Grey(84);
+        private Brush Ink, Gold, Highlight, Surface, Muted, Adjacent, Hover, Faint;
         private static readonly ControlTemplate HitArea = CreateTemplate();
 
         internal Action<Entry, DateTime> Dropped { get; set; }
@@ -31,9 +23,16 @@ namespace Blink
             UseLayoutRounding = true;
         }
 
-        private static Brush Grey(byte value)
+        internal void SetPalette(bool light, Brush text, Brush accent, Brush fill)
         {
-            var brush = new SolidColorBrush(Color.FromRgb(value, value, (byte)(value + 3)));
+            Ink=text; Gold=accent; Highlight=fill;
+            Surface=Grey(light?235:35); Muted=Grey(light?103:156);
+            Adjacent=Grey(light?115:145); Hover=Grey(light?224:48); Faint=Grey(light?165:94);
+        }
+
+        private static Brush Grey(int value)
+        {
+            var brush = new SolidColorBrush(Color.FromRgb((byte)value, (byte)value, (byte)(value + 3)));
             brush.Freeze();
             return brush;
         }
@@ -76,7 +75,7 @@ namespace Blink
             return button;
         }
 
-        private static Button HeaderButton(UIElement content, double width, string tip, Action click, Brush background = null)
+        private Button HeaderButton(UIElement content, double width, string tip, Action click, Brush background = null)
         {
             var face = new Border
             {
@@ -86,11 +85,11 @@ namespace Blink
             return ControlFor(face, tip, click, over => face.Background = over ? Hover : background);
         }
 
-        private static Path Chevron(bool next)
+        private Path Chevron(bool next)
         {
             return new Path
             {
-                Style = null, Stroke = Brushes.Gainsboro, StrokeThickness = 1.5,
+                Style = null, Stroke = Ink, StrokeThickness = 1.5,
                 StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round,
                 StrokeLineJoin = PenLineJoin.Round, HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center, Width = 12, Height = 14,
@@ -109,7 +108,7 @@ namespace Blink
             title.HorizontalAlignment = HorizontalAlignment.Left;
             header.Children.Add(title);
             var nav = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-            var home = HeaderButton(Label("今天", 12, Brushes.Gainsboro), 46, "回到今天", () => select(DateTime.Today), Surface);
+            var home = HeaderButton(Label("今天", 12, Ink), 46, "回到今天", () => select(DateTime.Today), Surface);
             home.Margin = new Thickness(0, 0, 6, 0);
             nav.Children.Add(home);
             var prev = HeaderButton(Chevron(false), 31, "上个月", () => select(selected.AddMonths(-1)));
@@ -154,7 +153,7 @@ namespace Blink
             {
                 Width = 24, Height = 24, Margin = new Thickness(0, 0, 0, 4), CornerRadius = new CornerRadius(12),
                 HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
-                Background = chosen ? Gold : Brushes.Transparent,
+                Background = chosen ? Highlight : Brushes.Transparent,
                 Child = number
             };
             cell.Children.Add(disc);
@@ -175,7 +174,7 @@ namespace Blink
             Action paint = () =>
             {
                 // A drop destination fills the cell, while selection stays circular.
-                disc.Background = targeting ? GoldTarget : hovering ? (chosen ? GoldHover : Hover) : normal;
+                disc.Background = targeting ? Highlight : hovering && !chosen ? Hover : normal;
                 disc.Width = targeting ? double.NaN : 24;
                 disc.HorizontalAlignment = targeting ? HorizontalAlignment.Stretch : HorizontalAlignment.Center;
                 disc.Margin = targeting ? new Thickness(2, 0, 2, 4) : new Thickness(0, 0, 0, 4);

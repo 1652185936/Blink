@@ -166,7 +166,7 @@ namespace Blink
             var box = new Border
             {
                 Width = 13, Height = 13, CornerRadius = new CornerRadius(4), BorderThickness = new Thickness(1),
-                BorderBrush = step.Done ? Accent : Quiet, Background = step.Done ? Accent : Brushes.Transparent
+                BorderBrush = step.Done ? Highlight : Quiet, Background = step.Done ? Highlight : Brushes.Transparent
             };
             if (step.Done)
                 box.Child = StepGlyph("M2,5.5 L4.5,8 L9,3", Ink("#18191C"));
@@ -287,8 +287,8 @@ namespace Blink
             body.Children.Add(field);
             return new Border
             {
-                CornerRadius = new CornerRadius(7), BorderThickness = new Thickness(1), BorderBrush = Ink("#555355"),
-                Background = Ink("#1B1C20"), Margin = new Thickness(1, 2, 2, 3), Child = body
+                CornerRadius = new CornerRadius(7), BorderThickness = new Thickness(1), BorderBrush = FocusLine,
+                Background = Surface, Margin = new Thickness(1, 2, 2, 3), Child = body
             };
         }
     }

@@ -19,7 +19,7 @@ namespace Blink
             return false;
         }
 
-        private static void Main()
+        internal static void Main()
         {
             string folder = Path.Combine(Path.GetTempPath(), "blink-data-" + Guid.NewGuid().ToString("N"));
             string path = Path.Combine(folder, "notebook.json");

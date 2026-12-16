@@ -19,7 +19,6 @@ namespace Blink
             var brush = (SolidColorBrush)new BrushConverter().ConvertFromString(color);
             brush.Freeze(); return brush;
         }
-        static readonly Brush Accent = Ink("#FFD479"), Quiet = Ink("#999AA3"), Light = Ink("#F2F2F3");
         static readonly CultureInfo Chinese = CultureInfo.GetCultureInfo("zh-CN");
         private DateTime selected = DateTime.Today;
         private DateTime lastDay = DateTime.Today;
@@ -58,6 +57,7 @@ namespace Blink
                 RefreshList(true); FocusInput();
             });
             month.Dropped = MoveToDay;
+            month.SetPalette(lightMode, Light, Accent, Highlight);
             Get<ContentControl>("Month").Content = month;
             WireDragCalendar();
             Click("Calendar", () => CalendarMode(!calendarOpen));
@@ -83,7 +83,7 @@ namespace Blink
 
         void CalendarMode(bool open)
         {
-            if (open) Search(false);
+            if (open) { shelf = Shelf.Inbox; Search(false); }
             calendarOpen = open;
             if (!open && editing == null && string.IsNullOrWhiteSpace(input.Text) && attachment == null)
                 { selected = DateTime.Today; explicitDate = false; }
@@ -104,11 +104,11 @@ namespace Blink
         {
             var list = Get<StackPanel>("Rows");
             list.Children.Clear();
-            var all = Book.Items.AsEnumerable();
+            var all = ShelfItems(shelf);
             string q = query.Text.Trim();
             if (calendarOpen)
             {
-                var groups = Book.Items.ToLookup(DateOf);
+                var groups = all.ToLookup(DateOf);
                 month.Render(selected, d => groups[d].Count(t=>!t.Done), d => groups[d].Count());
                 Get<TextBlock>("DayLabel").Text = selected.ToString("M月d日   dddd", Chinese)
                     + (selected == DateTime.Today ? "   ·   今天" : "");
@@ -121,12 +121,13 @@ namespace Blink
             // Keep the saved order in every view, including when completion changes.
             var visible = all.ToList();
             int pending = visible.Count(x => !x.Done);
-            Get<TextBlock>("Heading").Text = calendarOpen ? "日历" : "闪记";
-            Get<TextBlock>("Count").Text = pending.ToString();
+            Get<TextBlock>("Heading").Text = calendarOpen ? "日历" : ShelfLabel(shelf);
+            Get<TextBlock>("Count").Text = (shelf == Shelf.Inbox ? pending : visible.Count).ToString();
+            Get<TextBlock>("SearchHint").Text = shelf == Shelf.Inbox ? "搜索全部待办" : "搜索" + ShelfLabel(shelf);
             Grid target = null;
             foreach (var item in visible)
             {
-                var row = Row(item);
+                var row = IsTrashed(item) || item.Archived ? StoredRow(item) : Row(item);
                 list.Children.Add(row);
                 if (item == reveal) target = row;
             }
@@ -134,7 +135,7 @@ namespace Blink
             Show("Empty", visible.Count == 0);
             var empty = Get<TextBlock>("Empty");
             empty.Margin = new Thickness(0,calendarOpen ? 14 : 15,0,15);
-            empty.Text = q.Length > 0 ? "没找到相关待办" : calendarOpen ? "这天还没有安排" : "写下第一件事，按 Enter 发送";
+            empty.Text = q.Length > 0 ? "没找到相关待办" : calendarOpen ? "这天还没有安排" : EmptyShelf();
             RequestFit();
             if (target != null)
             {
@@ -153,8 +154,8 @@ namespace Blink
             int complete = item.Steps.Count(x=>x.Done);
             var circle = new Grid { Width = 19, Height = 19 };
             circle.Children.Add(new Ellipse {
-                Stroke = item.Done ? Accent : Quiet, StrokeThickness = 1.4, Width = 17, Height = 17,
-                Fill = item.Done ? Accent : Brushes.Transparent
+                Stroke = item.Done ? Highlight : Quiet, StrokeThickness = 1.4, Width = 17, Height = 17,
+                Fill = item.Done ? Highlight : Brushes.Transparent
             });
             if (item.Done) circle.Children.Add(new Path {
                 Data = Geometry.Parse("M5,9 L8,12 14,6"), Stroke = Ink("#151619"), StrokeThickness = 1.9
@@ -171,6 +172,10 @@ namespace Blink
             string raw = string.IsNullOrWhiteSpace(item.Text) ? "图片" : item.Text;
             var number = Regex.Match(raw, @"^([0-9]{1,4}[.、．)）])\s*(?=[^\d\s])");
             var title = new DockPanel();
+            if (item.Important) {
+                var star = Star();
+                DockPanel.SetDock(star,Dock.Left); title.Children.Add(star);
+            }
             if (number.Success) {
                 var index = new TextBlock { Text=number.Groups[1].Value, FontSize=14, LineHeight=22,
                     Margin=new Thickness(0,0,6,0), Foreground=Quiet };
@@ -180,7 +185,7 @@ namespace Blink
             bool compact = item.Steps.Count>0 && !opened;
             var text = new TextBlock {
                 Text = compact ? raw.Replace("\r","").Replace("\n","  ") : raw,
-                FontSize = 15, TextWrapping = compact ? TextWrapping.NoWrap : TextWrapping.Wrap, LineHeight = 22,
+                FontSize = BodySize, TextWrapping = compact ? TextWrapping.NoWrap : TextWrapping.Wrap, LineHeight = BodySize + 7,
                 TextTrimming = TextTrimming.CharacterEllipsis,
                 Foreground = item.Done ? Quiet : Light, Cursor = Cursors.Hand,
                 TextDecorations = item.Done ? TextDecorations.Strikethrough : null
@@ -224,7 +229,7 @@ namespace Blink
             {
                 var progress = new StackPanel {Orientation=Orientation.Horizontal};
                 var bar = new Grid {Width=44,Height=4,Margin=new Thickness(0,0,8,0)};
-                bar.Children.Add(new Border{CornerRadius=new CornerRadius(2),Background=Ink("#43454A")});
+                bar.Children.Add(new Border{CornerRadius=new CornerRadius(2),Background=Line});
                 bar.Children.Add(new Border{CornerRadius=new CornerRadius(2),HorizontalAlignment=HorizontalAlignment.Left,
                     Width=44.0*complete/item.Steps.Count,Background=Accent});
                 progress.Children.Add(bar);
@@ -249,6 +254,7 @@ namespace Blink
                 date.Click+=(s,e)=>{BeginEdit(item); if(editing==item) CalendarMode(true);};
                 meta.Children.Add(date);
             }
+            AddReferences(meta, item);
             if(meta.Children.Count>0) {Grid.SetRow(meta,1); row.Children.Add(meta);}
             if(opened) {
                 var steps=StepList(item);
@@ -273,15 +279,9 @@ namespace Blink
 
         private ContextMenu Options(Entry item)
         {
-            var menu = new ContextMenu { FontFamily = root.GetValue(TextElement.FontFamilyProperty) as FontFamily, FontSize=13,
-                Background=Ink("#212328"), Foreground=Light, BorderBrush=Ink("#404248"), Padding=new Thickness(4) };
-            menu.Opened += (s,e) => BeginInteraction();
-            menu.Closed += (s,e) => EndInteraction();
-            Action<string,Action> add = (name, action) => {
-                var button = new MenuItem { Header = name, Foreground=Light, Background=Ink("#212328") };
-                button.Template=(ControlTemplate)root.Resources["MenuChoice"];
-                button.Click += (s,e) => action(); menu.Items.Add(button);
-            };
+            var menu = NewMenu();
+            Action<string,Action> add = (name, action) => AddChoice(menu,name,action);
+            add(item.Important ? "取消重要" : "标为重要", () => ToggleImportant(item));
             add("修改", () => BeginEdit(item));
             if(item.Steps.Count==0) add("智能拆分为子任务", () => SplitSteps(item));
             add("添加子任务", () => AddStep(item));
@@ -289,16 +289,8 @@ namespace Blink
             add("复制文字", () => {
                 try { Clipboard.SetText(item.Text); } catch (Exception) { Notice("剪贴板正忙，请重试。"); }
             });
-            add("删除", () => {
-                if (editing == item) SetEditor(null);
-                int index = Book.Items.IndexOf(item);
-                Book.Items.Remove(item);
-                Changed(); RefreshList(false);
-                if (Save()) Notice("已删除一条待办", "撤销", () => {
-                    Book.Items.Insert(Math.Max(0,Math.Min(index,Book.Items.Count)),item);
-                    Changed(); Save(); RefreshList(false,item);
-                });
-            });
+            add("归档", () => PutAway(item, true, false));
+            add("移到回收站", () => PutAway(item, false, true));
             return menu;
         }
     }
