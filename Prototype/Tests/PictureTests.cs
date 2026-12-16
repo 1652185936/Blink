@@ -92,6 +92,11 @@ namespace Blink
             p.OpenShelf(Panel.Shelf.Trash); Flush();
             var settings=Get<Button>("Settings");
             var library=Get<Button>("Library");
+            Get<TextBlock>("Count").Text="1286"; Flush();
+            var arrow=Get<System.Windows.Shapes.Path>("LibraryArrow");
+            Check(arrow.IsVisible && arrow.ActualWidth>0 && Get<Image>("HeaderMascot").IsVisible &&
+                arrow.TranslatePoint(new Point(arrow.ActualWidth,0),library).X<=library.ActualWidth,
+                "mascot and arrow fit beside a long shelf name and count in a narrow title");
             Check(settings.IsVisible && settings.ActualWidth>=32 &&
                 library.TranslatePoint(new Point(library.ActualWidth,0),Get<Button>("Calendar")).X<=0 &&
                 settings.TranslatePoint(new Point(settings.ActualWidth,0),Get<Button>("HideToTray")).X<=0,

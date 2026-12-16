@@ -401,20 +401,46 @@ namespace Blink
                     Check(frames.Select(f=>f.PixelWidth).OrderBy(n=>n).SequenceEqual(new[]{16,20,24,32,40,48,64,96,128,256}),
                         "all Windows mascot sizes are embedded");
                 }
-                Check(Get<Image>("Welcome").IsVisible && Mascot.Flight.PixelWidth==128 && Mascot.Face.PixelWidth==32, "mascot greets an empty list");
+                var mascot=Get<Image>("HeaderMascot");
+                var glints=Get<System.Windows.Shapes.Path>("CompletionGlints");
+                double HeadingX() => Get<TextBlock>("Heading").TranslatePoint(new Point(),p.Window).X;
+                double titleStart=HeadingX();
+                Check(Get<Image>("Welcome").IsVisible && mascot.Source is DrawingImage &&
+                    Mascot.Flight.PixelWidth==128 && Mascot.Face.PixelWidth==96, "mascot greets an empty list beside the acorn title");
                 Capture("empty");
-                Hit("Find"); Check(!Get<Image>("Welcome").IsVisible,"search stays clear of mascot");
-                Hit("CloseSearch"); Check(Get<Image>("Welcome").IsVisible,"empty greeting returns after search");
+                var initialWidth=p.Window.Width;
+                p.Window.Width=346; p.Book.CtrlEnter=true; p.OpenShelf(Panel.Shelf.Inbox); Flush();
+                var prompt=Get<TextBlock>("Empty");
+                Check(prompt.Text.Contains("Ctrl") && prompt.TranslatePoint(new Point(prompt.ActualWidth,0),
+                    Get<StackPanel>("ContentStack")).X<=Get<StackPanel>("ContentStack").ActualWidth &&
+                    Get<Image>("Welcome").TranslatePoint(new Point(),Get<StackPanel>("ContentStack")).X>=32,
+                    "mascot trail and Ctrl+Enter prompt fit the narrowest window");
+                p.Window.Width=initialWidth; p.Book.CtrlEnter=false; p.OpenShelf(Panel.Shelf.Inbox); Flush();
+                Hit("Find"); Check(!Get<Image>("Welcome").IsVisible && mascot.Source==Mascot.Face,"search keeps the mascot in the header only");
+                Hit("CloseSearch"); Check(Get<Image>("Welcome").IsVisible && mascot.Source is DrawingImage,"empty greeting returns after search");
                 Enter("   ");
                 Check(p.Book.Items.Count == 0,"ignore whitespace");
                 Enter("耳机充电");
-                Check(!Get<Image>("Welcome").IsVisible,"first item replaces the mascot");
+                Check(!Get<Image>("Welcome").IsVisible && mascot.IsVisible && mascot.Source==Mascot.Face &&
+                    glints.Opacity==0 && Math.Abs(titleStart-HeadingX())<1,"first item moves mascot into the same title slot");
                 Check(p.Book.Items.Count == 1, "Enter creates one item");
+                var singleHeight=p.Window.Height;
+                ToggleFirst();
+                Check(mascot.Source==Mascot.Flight && glints.Opacity==1 && Get<TextBlock>("Count").Text=="0" &&
+                    Math.Abs(singleHeight-p.Window.Height)<1 && Math.Abs(titleStart-HeadingX())<1,
+                    "finishing the list shows the flying mascot without shifting the title or panel");
+                Capture("finished");
+                ToggleFirst();
+                Check(mascot.Source==Mascot.Face && glints.Opacity==0,"reopening a task clears the mascot glints");
                 Enter("给爸妈打个电话");
                 Enter("买牛奶和鸡蛋");
                 var original=Displayed();
                 ToggleFirst();
                 Check(original[0].Done && Displayed().SequenceEqual(original),"complete first of three in place");
+                Hit("Find"); Get<TextBox>("Query").Text="耳机"; Flush();
+                Check(Rows().Length==1 && mascot.Source==Mascot.Face && glints.Opacity==0,
+                    "filtered matches never trigger the finished mascot");
+                Hit("CloseSearch");
                 ToggleFirst();
                 Check(!original[0].Done && Displayed().SequenceEqual(original),"reopen first of three in place");
                 ToggleFirst();

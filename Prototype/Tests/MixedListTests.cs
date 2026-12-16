@@ -40,6 +40,8 @@ namespace Blink
             Point Position(FrameworkElement e) => e.TranslatePoint(new Point(),p.Window);
             var order=Displayed();
             Check(Labels().SequenceEqual(new[]{"昨天","今天"}),"adjacent days share one label");
+            Check(Match<Image>(Rows()[3],"TodayAcorn").Count()==1 &&
+                Match<Image>(Get<StackPanel>("Rows"),"TodayAcorn").Count()==1,"acorn marks today's divider only");
             var thumb=Match<Button>(Rows()[3],"Photo").Single();
             var link=Match<Button>(Rows()[4],"References").Single();
             Check(Position(thumb).Y>=Position(Caption(3)).Y+Caption(3).ActualHeight &&

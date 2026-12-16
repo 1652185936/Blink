@@ -176,6 +176,7 @@ namespace Blink
                 step.Done = !step.Done;
                 item.Done = item.Steps.All(x => x.Done);
                 Changed(); Save(); RefreshList(false);
+                if (item.Done) CompletionFeedback();
             });
             toggle.VerticalAlignment = VerticalAlignment.Top;
             line.Children.Add(toggle);

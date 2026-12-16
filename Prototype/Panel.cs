@@ -224,7 +224,7 @@ namespace Blink
             if (open) { query.Focus(); query.SelectAll(); }
             else { query.Clear(); FocusInput(); }
             if (Get<TextBlock>("Empty").Visibility==Visibility.Visible)
-                Show("Welcome", !open && shelf==Shelf.Inbox && !calendarOpen);
+                SetMascot(!open && shelf==Shelf.Inbox && !calendarOpen);
         }
 
         private void FocusInput()

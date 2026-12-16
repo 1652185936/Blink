@@ -8,15 +8,15 @@ namespace Blink
     {
         internal static Stream OpenIcon() => typeof(Mascot).Assembly.GetManifestResourceStream("Blink.ico");
 
-        // Use the same artwork for the in-app illustrations without shipping separate PNG files.
-        internal static readonly BitmapSource Flight = ReadFrame(128);
-        internal static readonly BitmapSource Face = ReadFrame(32);
+        // The icon switches to the full body above 32 px. Keep a crisp portrait for scaled displays.
+        internal static readonly BitmapSource Flight = ReadFrame("Blink.ico",128);
+        internal static readonly BitmapSource Face = ReadFrame("Zhazha-face.png",96);
 
-        private static BitmapSource ReadFrame(int size)
+        private static BitmapSource ReadFrame(string resource, int size)
         {
-            using (var data = OpenIcon())
+            using (var data = typeof(Mascot).Assembly.GetManifestResourceStream(resource))
             {
-                var icon = new IconBitmapDecoder(data, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
+                var icon = BitmapDecoder.Create(data, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
                 var frame = icon.Frames.First(f => f.PixelWidth == size);
                 frame.Freeze();
                 return frame;

@@ -165,6 +165,20 @@
       </Style.Triggers>
     </Style>
     <DropShadowEffect x:Key="depth" Color="Black" Opacity=".35" ShadowDepth="2" BlurRadius="10" Direction="270"/>
+    <!-- 眨眨的橡果：卷起的叶尖、栗色果帽和金色果仁。 -->
+    <DrawingImage x:Key="Acorn">
+      <DrawingImage.Drawing>
+        <DrawingGroup>
+          <GeometryDrawing Brush="#FFB834" Geometry="M4,11 Q2,17 5,21 L5.5,22.7 Q6,23.6 7.3,22.8 C13,23 16,20 18.4,15 L7,8 Z"/>
+          <GeometryDrawing Brush="#E98723" Geometry="M5,21 Q13,21 16,13 L18.4,15 C16,20 13,23 7.3,22.8 Q6,23.6 5.5,22.7 Z"/>
+          <GeometryDrawing Brush="#FFF0BD" Geometry="M6.3,14 C5.4,17.8 7,18 7.5,16.8 L8.4,14.6 Q8.2,13 6.3,14 Z"/>
+          <GeometryDrawing Brush="#B75A2E" Geometry="M12,7 Q14,4 12.9,2.2 Q13,.5 14.7,1.5 Q16.3,4.5 14,8 Z"/>
+          <GeometryDrawing Brush="#83B66A" Geometry="M15,6 Q16,0.6 23,1 Q21.6,7 15,6 Z"/>
+          <GeometryDrawing Brush="#98462B" Geometry="M2.6,10.3 C5,4.5 11.1,4 16,7 S22,14 19.6,17.7 Q18.6,19 17,17.8 Q11,13 3.9,12.5 Q2.1,12.3 2.6,10.3 Z"/>
+          <GeometryDrawing Brush="#C8723D" Geometry="M2.6,10.3 C5,4.5 11.1,4 16,7 Q20.5,10 20.5,14.7 Q13,8.6 2.6,10.3 Z"/>
+        </DrawingGroup>
+      </DrawingImage.Drawing>
+    </DrawingImage>
   </Grid.Resources>
   <Border Background="{DynamicResource Page}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="19" Effect="{StaticResource depth}"/>
   <Grid Margin="1">
@@ -177,13 +191,23 @@
         <Style TargetType="Path" BasedOn="{StaticResource ToolGlyph}"/>
       </Grid.Resources>
       <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-      <Button x:Name="Library" HorizontalAlignment="Left" VerticalAlignment="Center" Padding="10,6,8,6" AutomationProperties.Name="清单与设置">
-        <StackPanel Orientation="Horizontal">
-          <TextBlock x:Name="Heading" FontSize="16" Foreground="{DynamicResource Text}" FontWeight="SemiBold" Text="闪记"/>
-          <TextBlock x:Name="Count" Margin="8,0,0,0" FontSize="14" VerticalAlignment="Center" Foreground="{DynamicResource Accent}"/>
-          <Path x:Name="LibraryArrow" Margin="8,1,0,0" VerticalAlignment="Center" StrokeThickness="1.25" Data="M1,1 L5,5 9,1"
-                RenderTransformOrigin="0.5,0.5"/>
-        </StackPanel>
+      <Button x:Name="Library" HorizontalAlignment="Left" VerticalAlignment="Center" Padding="6,4,5,4" AutomationProperties.Name="切换清单">
+        <Viewbox StretchDirection="DownOnly">
+          <StackPanel Orientation="Horizontal">
+            <Grid Width="34" Height="32" Margin="0,0,5,0" IsHitTestVisible="False">
+              <Image x:Name="HeaderMascot" Width="27" Height="27" RenderOptions.BitmapScalingMode="HighQuality"/>
+              <Path x:Name="EarMarks" Stroke="{DynamicResource Accent}" StrokeThickness="1.55"
+                    Data="M26.5,3 L28,0.8 M30,6 L33,5"/>
+              <Path x:Name="CompletionGlints" Stroke="{x:Null}" Fill="{DynamicResource Accent}" Opacity="0"
+                    Data="M3,4 Q3.5,9 7,9 Q3.5,9.5 3,14 Q2.6,9.5 -1,9 Q2.6,9 3,4 Z
+                          M30,18 Q30.7,23 35,23.5 Q30.7,24 30,29 Q29.4,24 25,23.5 Q29.4,23 30,18 Z"/>
+            </Grid>
+            <TextBlock x:Name="Heading" FontSize="16" VerticalAlignment="Center" Foreground="{DynamicResource Text}" FontWeight="SemiBold" Text="闪记"/>
+            <TextBlock x:Name="Count" Margin="7,0,0,0" FontSize="14" VerticalAlignment="Center" Foreground="{DynamicResource Accent}"/>
+            <Path x:Name="LibraryArrow" Margin="7,1,0,0" VerticalAlignment="Center" StrokeThickness="1.25" Data="M1,1 L5,5 9,1"
+                  RenderTransformOrigin="0.5,0.5"/>
+          </StackPanel>
+        </Viewbox>
       </Button>
       <StackPanel Grid.Column="1" HorizontalAlignment="Right" Orientation="Horizontal">
         <Button x:Name="Calendar" Width="36" AutomationProperties.Name="日历"><Path x:Name="CalendarGlyph" Data="M4,4 H16 Q18,4 18,6 V17 Q18,19 16,19 H4 Q2,19 2,17 V6 Q2,4 4,4 Z M6,2 V6 M14,2 V6 M2,9 H18 M6,13 H7 M11,13 H12"/></Button>
@@ -224,6 +248,11 @@
           </StackPanel>
           <StackPanel x:Name="Rows"/>
           <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" IsHitTestVisible="False">
+            <Canvas Width="32" Height="44" Visibility="{Binding Visibility, ElementName=Welcome}">
+              <Path Canvas.Top="20" Stroke="{DynamicResource Accent}" StrokeThickness="1.2"
+                    StrokeDashArray="2 3" StrokeDashCap="Round" Opacity=".8"
+                    Data="M0,16 C11,18 24,1 14,1 C5,1 17,21 34,10"/>
+            </Canvas>
             <Image x:Name="Welcome" Width="44" Height="44" Visibility="Collapsed" Margin="0,0,10,0"
                    RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="闪记的小飞鼠眨眨"/>
             <TextBlock x:Name="Empty" Foreground="{DynamicResource Quiet}" Margin="0,15" VerticalAlignment="Center" FontSize="13"/>

@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Shapes;
 using System.Windows.Automation;
 using System.Text.RegularExpressions;
@@ -99,6 +100,27 @@ namespace Blink
             else glyph.ClearValue(Shape.StrokeProperty);
         }
 
+        private void SetMascot(bool greeting, bool finished = false)
+        {
+            Show("Welcome", greeting);
+            var image = Get<Image>("HeaderMascot");
+            image.Source = greeting ? (ImageSource)root.FindResource("Acorn") : finished ? Mascot.Flight : Mascot.Face;
+            image.Width = image.Height = greeting ? 22 : finished ? 31 : 27;
+            Show("EarMarks", !greeting);
+            var glints = Get<Path>("CompletionGlints");
+            glints.BeginAnimation(UIElement.OpacityProperty, null);
+            glints.Opacity = finished ? 1 : 0;
+        }
+
+        // Only a deliberate check-off should play the glint, never a search or a refresh.
+        private void CompletionFeedback()
+        {
+            var glints = Get<Path>("CompletionGlints");
+            if (!SystemParameters.ClientAreaAnimation || glints.Opacity == 1) return;
+            glints.BeginAnimation(UIElement.OpacityProperty,
+                new DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(560)) { FillBehavior = FillBehavior.Stop });
+        }
+
         private void RefreshList(bool reset, Entry reveal = null)
         {
             var list = Get<StackPanel>("Rows");
@@ -139,7 +161,8 @@ namespace Blink
             }
 
             Show("Empty", visible.Count == 0);
-            Show("Welcome", visible.Count == 0 && shelf == Shelf.Inbox && !calendarOpen && !query.IsVisible);
+            SetMascot(visible.Count == 0 && shelf == Shelf.Inbox && !calendarOpen && !query.IsVisible,
+                shelf == Shelf.Inbox && q.Length == 0 && visible.Count > 0 && pending == 0);
             var empty = Get<TextBlock>("Empty");
             empty.Margin = new Thickness(0,calendarOpen ? 14 : 15,0,15);
             empty.Text = q.Length > 0 ? "没找到相关待办" : calendarOpen ? "这天还没有安排" : EmptyShelf();
@@ -162,6 +185,13 @@ namespace Blink
                 VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(0,0,10,0) };
             AutomationProperties.SetName(label,label.Text);
             divider.Children.Add(label);
+            if (day == DateTime.Today)
+            {
+                var acorn = new Image { Source=(ImageSource)root.FindResource("Acorn"), Tag="TodayAcorn",
+                    Width=15, Height=15, Margin=new Thickness(8,0,0,0) };
+                DockPanel.SetDock(acorn,Dock.Right);
+                divider.Children.Add(acorn);
+            }
             divider.Children.Add(new Border { Height=1,Background=Line,Opacity=.72,VerticalAlignment=VerticalAlignment.Center });
             return divider;
         }
@@ -207,7 +237,9 @@ namespace Blink
             toggle.Click += (s,e) => {
                 item.Done = !item.Done;
                 foreach(var step in item.Steps) step.Done=item.Done;
-                Changed(); Save(); RefreshList(false); FocusInput();
+                Changed(); Save(); RefreshList(false);
+                if (item.Done) CompletionFeedback();
+                FocusInput();
             };
             Grid.SetRow(toggle,1); row.Children.Add(toggle);
             var number = Regex.Match(raw, @"^([0-9]{1,4}[.、．)）])\s*(?=[^\d\s])");
