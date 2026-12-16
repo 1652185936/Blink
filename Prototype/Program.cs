@@ -7,9 +7,9 @@ using System.Windows;
 [assembly: AssemblyTitle(Blink.Program.DisplayName)]
 [assembly: AssemblyProduct(Blink.Program.DisplayName)]
 [assembly: AssemblyDescription("Windows 桌面便签与清单")]
-[assembly: AssemblyVersion("0.2.5.0")]
-[assembly: AssemblyFileVersion("0.2.5.0")]
-[assembly: AssemblyInformationalVersion("0.2.5")]
+[assembly: AssemblyVersion("0.2.6.0")]
+[assembly: AssemblyFileVersion("0.2.6.0")]
+[assembly: AssemblyInformationalVersion("0.2.6")]
 
 namespace Blink
 {

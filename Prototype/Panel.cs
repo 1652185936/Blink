@@ -122,7 +122,6 @@ namespace Blink
             });
             Click("CancelEdit", () => { SetEditor(null); RefreshList(false); });
             Click("Submit", Submit);
-            Click("AddImage", PickImage);
             Click("RemoveImage", () => SetImage(null));
             Get<Image>("Thumbnail").MouseLeftButtonUp += (s,e) => Preview(attachment);
             var bar = Get<Grid>("TitleBar");

@@ -117,13 +117,33 @@
       </Setter>
     </Style>
     <Style TargetType="ScrollBar">
-      <Setter Property="Width" Value="7"/>
+      <Setter Property="OverridesDefaultStyle" Value="True"/>
+      <Setter Property="MinWidth" Value="0"/>
+      <Setter Property="Width" Value="10"/>
+      <Setter Property="Cursor" Value="Arrow"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="ScrollBar">
             <Track Name="PART_Track" Orientation="Vertical" IsDirectionReversed="True">
               <Track.Thumb>
-                <Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border Background="#636366" Margin="1,0" CornerRadius="3"/></ControlTemplate></Thumb.Template></Thumb>
+                <Thumb>
+                  <Thumb.Template>
+                    <ControlTemplate TargetType="Thumb">
+                      <Grid Background="Transparent">
+                        <Border x:Name="ThumbInk" Width="3" CornerRadius="1.5"
+                                Background="{DynamicResource Quiet}" Opacity="0.48"/>
+                      </Grid>
+                      <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                          <Setter TargetName="ThumbInk" Property="Opacity" Value="0.78"/>
+                        </Trigger>
+                        <Trigger Property="IsDragging" Value="True">
+                          <Setter TargetName="ThumbInk" Property="Opacity" Value="1"/>
+                        </Trigger>
+                      </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                  </Thumb.Template>
+                </Thumb>
               </Track.Thumb>
             </Track>
           </ControlTemplate>
@@ -233,23 +253,16 @@
         </StackPanel>
         <Grid>
           <Grid.ColumnDefinitions>
-            <ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
+            <ColumnDefinition/><ColumnDefinition Width="Auto"/>
           </Grid.ColumnDefinitions>
-          <Grid Margin="5,0,3,0" MinHeight="36">
+          <Grid Margin="5,0,7,0" MinHeight="36">
             <TextBlock x:Name="Hint" Text="添加待办…" FontSize="15" Foreground="{DynamicResource Quiet}"
                        VerticalAlignment="Center" Margin="2,0" IsHitTestVisible="False"/>
-            <TextBox x:Name="Input" AcceptsReturn="True" TextWrapping="Wrap" FontSize="15" MaxHeight="112"
+            <TextBox x:Name="Input" AcceptsReturn="True" TextWrapping="Wrap" FontSize="15"
                      VerticalContentAlignment="Center" VerticalScrollBarVisibility="Auto"
                      HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="添加待办"/>
           </Grid>
-          <Button x:Name="AddImage" Grid.Column="1" Width="36" Height="36" Margin="0,0,4,0"
-                  VerticalAlignment="Bottom" AutomationProperties.Name="从文件添加图片">
-            <Path Style="{StaticResource ToolGlyph}" Width="20" Height="20"
-                  Data="M5,2.5 H15 Q18.5,2.5 18.5,6 V14 Q18.5,17.5 15,17.5 H5 Q1.5,17.5 1.5,14 V6 Q1.5,2.5 5,2.5 Z
-                        M2,14 L6.5,9.5 Q7.5,8.5 8.5,9.5 L15.8,17 M11.5,12.5 L14,10 Q15,9 16,10 L18.5,12.5
-                        M14.7,6.8 A1.2,1.2 0 1 1 12.3,6.8 A1.2,1.2 0 1 1 14.7,6.8"/>
-          </Button>
-          <Button x:Name="Submit" Grid.Column="2" Width="36" Height="36" VerticalAlignment="Bottom" AutomationProperties.Name="发送">
+          <Button x:Name="Submit" Grid.Column="1" Width="36" Height="36" VerticalAlignment="Bottom" AutomationProperties.Name="发送">
             <Grid Width="35" Height="35">
               <Ellipse x:Name="SendCircle" Fill="{DynamicResource Text}"/>
               <Path x:Name="Arrow" Stroke="{DynamicResource OnAccent}" StrokeThickness="2" HorizontalAlignment="Center" VerticalAlignment="Center" Data="M2,8 L8,2 14,8 M8,2 L8,16"/>

@@ -49,6 +49,7 @@ namespace Blink
             menu.Foreground=Light;
             menu.Resources["Selected"]=lightMode?Surface:Ink("#30333A");
             menu.Resources["MenuQuiet"]=Quiet;
+            menu.Resources["Quiet"]=Quiet;
             menu.Resources[typeof(ScrollBar)]=root.Resources[typeof(ScrollBar)];
             bool active=false;
             void hold() { if (!active) { active=true; BeginInteraction(); } }

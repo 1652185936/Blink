@@ -78,6 +78,8 @@ namespace Blink
             textMenu.RaiseEvent(new RoutedEventArgs(ContextMenu.OpenedEvent,textMenu));
             CheckMenu(textMenu,"menu-text");
             Check(((MenuItem)textMenu.Items[2]).Command==ApplicationCommands.Paste,"text commands remain native");
+            Check(textMenu.Items.OfType<MenuItem>().Count(i=>Equals(i.Header,"从文件选图…"))==1,
+                "composer keeps the image picker in its context menu");
             var item=p.Book.Items[0];
             item.Archived=true;
             p.OpenShelf(Panel.Shelf.Archive);Flush();

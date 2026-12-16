@@ -87,6 +87,8 @@ namespace Blink
             palette["Fill"]=Highlight;
             Window.Opacity=Book.Opacity>=.5 && Book.Opacity<=1 ? Book.Opacity : 1;
             input.FontSize=Get<System.Windows.Controls.TextBlock>("Hint").FontSize=BodySize;
+            // Round the original text viewport up to a whole line at the current type size.
+            input.MaxLines=(int)Math.Ceiling(112 / (input.FontFamily.LineSpacing * input.FontSize));
             Get<System.Windows.Controls.Border>("Composer").BorderBrush=input.IsKeyboardFocused ? FocusLine : Line;
             if (month==null) return;
             month.SetPalette(lightMode, Light, Accent, Highlight);

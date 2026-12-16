@@ -38,6 +38,11 @@ namespace Blink
                 if (item.Command==ApplicationCommands.Copy) { item.Header="复制"; item.InputGestureText="Ctrl+C"; }
                 if (item.Command==ApplicationCommands.Paste) { item.Header="粘贴"; item.InputGestureText="Ctrl+V"; }
             }
+            if (menu.PlacementTarget == input)
+            {
+                AddDivider(menu);
+                AddChoice(menu,"从文件选图…",PickImage);
+            }
         }
     }
 }

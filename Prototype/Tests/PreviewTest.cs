@@ -393,7 +393,7 @@ namespace Blink
                 p.Window.Show(); Flush();
                 Check(p.Window.Title=="闪记 Blink" && Get<TextBlock>("Heading").Text=="闪记","Blink window and list title");
                 Check(Get<Button>("Fold")==null && Get<Button>("Bubble")==null,"no floating button controls");
-                Check(new[]{"Calendar","Find","Pin","Settings","HideToTray","AddImage","Submit"}.All(n=>Get<Button>(n).ToolTip==null),
+                Check(new[]{"Calendar","Find","Pin","Settings","HideToTray","Submit"}.All(n=>Get<Button>(n).ToolTip==null),
                     "main controls have no tooltips");
                 Check(p.Book.Items.Count == 0 && !Get<Button>("Submit").IsEnabled,"clean notebook");
                 using (var stream = Mascot.OpenIcon()) {
@@ -499,6 +499,7 @@ namespace Blink
                 CheckFeatures(folder);
                 CheckLibrary(Path.Combine(folder,"library"));
                 CheckMenus(Path.Combine(folder,"menus"));
+                CheckComposerScroll(Path.Combine(folder,"composer-scroll"));
                 CheckPicturePaste(Path.Combine(folder,"pictures"));
                 CheckFilePaste(Path.Combine(folder,"file-paste"));
                 CheckSettings(Path.Combine(folder,"settings"));

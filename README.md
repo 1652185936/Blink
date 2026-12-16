@@ -2,7 +2,7 @@
 
 一个用键盘就能随手记事的 Windows 桌面小窗。按 `Ctrl + Alt + Space` 唤起，直接打字，按 `Enter` 追加到清单。勾选后记录留在原位，想换顺序就拖动。
 
-**[下载 Windows 安装包 0.2.5](https://github.com/1652185936/Blink/raw/refs/heads/main/Preview/Blink-Setup-0.2.5.msi)** · [免安装版 Blink.exe](https://github.com/1652185936/Blink/raw/refs/heads/main/Preview/Blink.exe) · [更新记录](CHANGELOG.md) · [操作说明](PRODUCT.md)
+**[下载 Windows 安装包 0.2.6](https://github.com/1652185936/Blink/raw/refs/heads/main/Preview/Blink-Setup-0.2.6.msi)** · [免安装版 Blink.exe](https://github.com/1652185936/Blink/raw/refs/heads/main/Preview/Blink.exe) · [更新记录](CHANGELOG.md) · [操作说明](PRODUCT.md)
 
 <p>
   <img src="Preview/desktop.png" alt="闪记清单与底部输入框" width="45%" align="top">
@@ -17,7 +17,7 @@
 | --- | --- |
 | 唤起闪记 | `Ctrl + Alt + Space` 或单击托盘图标 |
 | 连续记录 | `Enter` 发送，`Shift + Enter` 换行 |
-| 附图 | 在输入框按 `Ctrl + V` 粘贴截图或复制的单张图片，也可点发送键左侧的图片图标选图 |
+| 附图 | 在输入框按 `Ctrl + V` 粘贴截图或复制的单张图片，也可右键选择「从文件选图…」 |
 | 记住文件位置 | 在资源管理器里复制文件或文件夹，回到闪记粘贴。点击文件名定位到原文件，点击文件夹进入该目录 |
 | 改上一条 | 输入框为空时按 `↑`，编辑后按 `Enter` 保存 |
 | 找记录 | `Ctrl + F` 搜索，`Ctrl + D` 查看日历 |
